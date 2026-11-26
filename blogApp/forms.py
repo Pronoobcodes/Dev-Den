@@ -11,7 +11,7 @@ class CustomUserCreationForm(UserCreationForm):
 class CustomUserUpdateForm(ModelForm):
     class Meta:
         model = User
-        fields = ('fullname', 'username', 'email', 'bio', 'avatar')
+        fields = ('fullname', 'username', 'email', 'bio', 'avatar', 'location', 'website')
 
 
 class PostForm(ModelForm):
