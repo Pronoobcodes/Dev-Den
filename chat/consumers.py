@@ -117,7 +117,7 @@ class PrivateChatConsumer(AsyncWebsocketConsumer):
             recipient = User.objects.get(username=recipient_username)
         except User.DoesNotExist:
             return None
-        from blogApp.models import PrivateMessage
+        from chat.models import PrivateMessage
         return PrivateMessage.objects.create(sender=sender, recipient=recipient, body=body)
     
     @database_sync_to_async
