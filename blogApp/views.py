@@ -4,6 +4,7 @@ from django.db.models import Q
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.conf import settings
 from .models import Post, Category, Message, User
 from chat.models import PrivateMessage
 from .forms import PostForm, CustomUserCreationForm, CustomUserUpdateForm
@@ -298,5 +299,11 @@ def inbox(request):
             })
     
     conversations.sort(key=lambda x: x['last_time'], reverse=True)
-    
+
     return render(request, 'blogApp/inbox.html', {'conversations': conversations})
+
+
+# TEMPORARY: UI kit for foundation testing (remove in cleanup phase)
+def ui_kit_view(request):
+    """TEMPORARY: UI kit page for testing foundation components."""
+    return render(request, 'blogApp/_uikit.html')

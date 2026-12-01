@@ -1,4 +1,5 @@
 from django.urls import path
+from django.conf import settings
 from . import views
 
 
@@ -23,3 +24,7 @@ urlpatterns = [
     path('categories/', views.category_page_view, name='categories'),
     path('activity-page/', views.activity_page_view, name='activity-page'),
 ]
+
+# TEMPORARY: UI kit for foundation testing (remove in cleanup phase)
+if settings.DEBUG:
+    urlpatterns.append(path('_ui-kit/', views.ui_kit_view, name='ui-kit'))

@@ -1,0 +1,37 @@
+<div x-cloak x-show="searchOpen" x-transition.opacity @click.self="searchOpen=false" class="fixed inset-0 z-[80] flex items-start justify-center bg-black/65 px-4 pt-[12vh] backdrop-blur-md" role="dialog" aria-modal="true" aria-label="Search DevBlog" @keydown.escape.window="searchOpen=false">
+  <div x-trap="searchOpen" x-transition.scale class="glass w-full max-w-xl overflow-hidden rounded-2xl">
+    <div class="flex items-center gap-3 border-b border-white/[.07] px-4">
+      <i data-lucide="search" class="h-5 w-5 text-indigo-300"></i>
+      <form action="{% url 'home' %}" method="get" class="flex-1">
+        <input
+          x-ref="searchInput"
+          name="q"
+          x-model="searchQuery"
+          @keydown="if($event.key==='Enter')$el.closest('form').submit()"
+          placeholder="Search posts, categories, people..."
+          class="h-14 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-600"
+          aria-label="Search posts, categories, and people"
+        >
+      </form>
+      <kbd class="rounded border border-white/10 px-1.5 py-1 text-[8px] text-slate-500">ESC</kbd>
+    </div>
+
+    <div class="max-h-[55vh] overflow-y-auto p-4">
+      <div x-show="!searchQuery" class="mb-4">
+        <p class="mb-2 text-[9px] font-semibold uppercase tracking-wider text-slate-600">Recent searches</p>
+        <div class="flex flex-wrap gap-2">
+          <template x-for="recent in recentSearches" :key="recent">
+            <button @click="searchQuery=recent;$nextTick(()=>$refs.searchInput.focus())" class="rounded-full border border-white/[.07] px-2.5 py-1 text-[9px] text-slate-400 hover:bg-white/[.05]" x-text="recent"></button>
+          </template>
+          <span x-show="recentSearches.length===0" class="text-[9px] text-slate-600">Your recent searches will appear here.</span>
+        </div>
+      </div>
+
+      <div x-show="searchQuery">
+        <p class="mb-2 text-[9px] font-semibold uppercase tracking-wider text-slate-600">Quick links</p>
+        <a href="{% url 'categories' %}" class="block py-2 text-[10px] text-slate-400 hover:text-white">Browse all categories</a>
+        <a href="{% url 'activity-page' %}" class="block py-2 text-[10px] text-slate-400 hover:text-white">Recent activity</a>
+      </div>
+    </div>
+  </div>
+</div>
