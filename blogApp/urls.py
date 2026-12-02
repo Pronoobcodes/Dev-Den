@@ -8,6 +8,7 @@ urlpatterns = [
     path('create-post/', views.create_post_view, name='create-post'),
     path('update-post/<int:pk>/', views.update_post_view, name='update-post'),
     path('delete-post/<int:pk>/', views.delete_post_view, name='delete-post'),
+    path('post-preview/', views.post_preview_view, name='post-preview'),
     path('update-message/<int:pk>/', views.update_message_view, name='edit-message'),
     path('delete-message/<int:pk>/', views.delete_message_view, name='delete-message'),
     path('post/<int:pk>/', views.post_view, name='post'),

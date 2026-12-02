@@ -1,0 +1,36 @@
+{% load blog_extras %}
+<div x-show="previewMode==='card'" class="rounded-xl border border-white/[.08] bg-white/[.025] p-4">
+  <div class="flex gap-3">
+    <div class="flex w-7 shrink-0 flex-col items-center gap-1 pt-1 text-slate-500">
+      <i data-lucide="arrow-up" class="h-4 w-4"></i><span class="text-[10px]">0</span><i data-lucide="arrow-down" class="h-4 w-4"></i>
+    </div>
+    <div class="min-w-0 flex-1">
+      <div class="flex flex-wrap gap-1.5">
+        {% if preview_category %}
+        <span class="rounded-md border px-2 py-1 text-[9px] {{ preview_category_color|category_classes:'pill' }}">{{ preview_category }}</span>
+        {% else %}
+        <span class="text-[9px] text-slate-600">Choose a category to preview its label</span>
+        {% endif %}
+      </div>
+      <h3 class="mt-3 text-base font-semibold leading-snug tracking-tight text-slate-100">{{ preview_title|default:"Your post title will appear here" }}</h3>
+      <p class="mt-2 line-clamp-3 text-[11px] leading-5 text-slate-400">{{ preview_excerpt|default:"A short excerpt from your story will show here." }}</p>
+      <div class="mt-4 flex items-center gap-3 border-t border-white/[.06] pt-3 text-[9px] text-slate-500">
+        <span>{{ preview_author.display_name }}</span><span>·</span><span>{{ preview_read_time }} min read</span><span class="ml-auto">0 comments</span>
+      </div>
+    </div>
+  </div>
+  <img x-show="imagePreview" :src="imagePreview" alt="Cover image preview" class="mt-4 h-32 w-full rounded-lg object-cover">
+</div>
+<div x-show="previewMode==='article'" class="min-h-56">
+  {% if preview_category %}
+  <span class="rounded-md border px-2 py-1 text-[9px] {{ preview_category_color|category_classes:'pill' }}">{{ preview_category }}</span>
+  {% endif %}
+  <h3 class="mt-3 text-xl font-bold leading-tight tracking-[-.04em] text-white">{{ preview_title|default:"Your post title" }}</h3>
+  <p class="mt-2 text-[9px] text-slate-500">By {{ preview_author.display_name }}</p>
+  <img x-show="imagePreview" :src="imagePreview" alt="Article cover preview" class="mt-4 max-h-36 w-full rounded-xl object-cover">
+  {% if preview_description %}
+  <div class="markdown-preview mt-4 break-words text-[11px] text-slate-400">{{ preview_description|render_post_body }}</div>
+  {% else %}
+  <p class="mt-4 text-[11px] text-slate-500">Your formatted post will appear here.</p>
+  {% endif %}
+</div>

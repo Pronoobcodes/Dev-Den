@@ -15,7 +15,7 @@ from django.conf import settings
 from .models import Post, Category, Message, User
 from chat.models import PrivateMessage
 from .forms import CommentForm, PostForm, CustomUserCreationForm, CustomUserUpdateForm
-from .markup import render_markdown_document
+from .markup import excerpt_from, render_markdown_document
 from django.views.decorators.http import require_POST
 from .queries import posts_for_cards
 from .activity import build_activity_feed
@@ -268,41 +268,114 @@ def profile_view(request, pk):
 @login_required(login_url='login')
 def create_post_view(request):
     form = PostForm()
-    categories = Category.objects.all()
     if request.method == 'POST':
-        category_name = request.POST.get('category')
-        category, created = Category.objects.get_or_create(name=category_name)
-        form = PostForm(request.POST)
+        form = PostForm(request.POST, request.FILES)
         if form.is_valid():
+            category = _get_or_create_post_category(form.cleaned_data["category"])
             post = form.save(commit=False)
             post.created_by = request.user
             post.category = category
             post.save()
-            return redirect('home')
-        
-    context = {'form':form, 'categories':categories}
-    return render(request, 'blogApp/post_form.html', context)
+            messages.success(request, "Post published")
+            return redirect("post", pk=post.pk)
+
+    context = _post_form_context(request, form)
+    return render_htmx(
+        request,
+        "blogApp/pages/post_form.html",
+        "blogApp/pages/post_form.html",
+        context,
+    )
 
 
 @login_required(login_url='login')
 def update_post_view(request, pk):
-    post = get_object_or_404(Post, id=pk)
-    form = PostForm(instance=post)
-    categories = Category.objects.all()
+    post = get_object_or_404(Post, pk=pk)
 
     if request.user != post.created_by:
-        return HttpResponse('You are not allowed')
+        return HttpResponse("You are not allowed", status=403)
     if request.method == 'POST':
-        category_name = request.POST.get('category')
-        category, created = Category.objects.get_or_create(name=category_name)
-        form = PostForm(request.POST, instance=post)
+        form = PostForm(request.POST, request.FILES, instance=post)
         if form.is_valid():
+            category = _get_or_create_post_category(form.cleaned_data["category"])
             post = form.save(commit=False)
             post.category = category
             post.save()
-            return redirect('home')
-    context = {'form':form, 'categories':categories}
-    return render(request, 'blogApp/post_form.html', context)
+            messages.success(request, "Post updated")
+            return redirect("post", pk=post.pk)
+    else:
+        form = PostForm(
+            instance=post,
+            initial={"category": post.category.name if post.category else ""},
+        )
+    context = _post_form_context(request, form, post=post)
+    return render_htmx(
+        request,
+        "blogApp/pages/post_form.html",
+        "blogApp/pages/post_form.html",
+        context,
+    )
+
+
+def _get_or_create_post_category(name):
+    category = Category.objects.filter(name__iexact=name).order_by("pk").first()
+    return category or Category.objects.create(name=name)
+
+
+def _post_form_context(request, form, post=None):
+    image_url = post.image.url if post and post.image else ""
+    image_name = post.image.name.rsplit("/", 1)[-1] if post and post.image else ""
+    title = form["title"].value() or ""
+    description = form["description"].value() or ""
+    category_name = form["category"].value() or ""
+    category = Category.objects.filter(name__iexact=category_name).order_by("pk").first()
+    word_count = len(description.split())
+    return {
+        "form": form,
+        "post": post,
+        "categories": Category.objects.order_by("name"),
+        "preview_title": title,
+        "preview_description": description,
+        "preview_category": category_name,
+        "preview_category_color": category.color if category else "blue",
+        "preview_excerpt": excerpt_from(description, 190),
+        "preview_read_time": max(1, round(word_count / 200)),
+        "preview_author": request.user,
+        "editor_initial_state": {
+            "editing": post is not None,
+            "title": title,
+            "description": description,
+            "category": category_name,
+            "imageUrl": image_url,
+            "imageName": image_name,
+            "draftKey": f"devblog-post-draft-{request.user.pk}-{post.pk if post else 'new'}",
+            "cancelUrl": reverse("post", args=[post.pk]) if post else reverse("home"),
+            "deleteUrl": reverse("delete-post", args=[post.pk]) if post else "",
+        },
+    }
+
+
+@login_required(login_url="login")
+@require_POST
+def post_preview_view(request):
+    title = request.POST.get("title", "").strip()
+    description = request.POST.get("description", "")
+    category_name = request.POST.get("category", "").strip()
+    category = Category.objects.filter(name__iexact=category_name).order_by("pk").first()
+    word_count = len(description.split())
+    return render(
+        request,
+        "blogApp/partials/post_form_preview.html",
+        {
+            "preview_title": title,
+            "preview_description": description,
+            "preview_category": category_name,
+            "preview_category_color": category.color if category else "blue",
+            "preview_excerpt": excerpt_from(description, 190),
+            "preview_read_time": max(1, round(word_count / 200)),
+            "preview_author": request.user,
+        },
+    )
 
 
 def delete_post_view(request, pk):

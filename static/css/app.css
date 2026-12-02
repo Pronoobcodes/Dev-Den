@@ -561,6 +561,61 @@ body:before {
   background: rgba(255, 255, 255, 0.025);
 }
 
+/* Post form page */
+.focusline {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s;
+}
+
+.title-wrap:focus-within .focusline {
+  transform: scaleX(1);
+}
+
+.dropzone {
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.dropzone.drag {
+  border-color: #818cf8;
+  background: rgba(99, 102, 241, 0.08);
+}
+
+.markdown-preview {
+  line-height: 1.8;
+}
+
+.markdown-preview h1,
+.markdown-preview h2,
+.markdown-preview h3,
+.markdown-preview h4 {
+  margin: 1.4rem 0 0.6rem;
+  color: #f1f2f8;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.markdown-preview blockquote {
+  border-left: 2px solid #7774ff;
+  padding-left: 1rem;
+  color: #c4c2ff;
+}
+
+.markdown-preview code {
+  border-radius: 0.3rem;
+  background: rgba(107, 101, 255, 0.12);
+  padding: 0.15rem 0.35rem;
+  color: #c7c5ff;
+}
+
+.markdown-preview pre {
+  overflow: auto;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.75rem;
+  background: #0b0d14;
+  padding: 0.75rem;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
