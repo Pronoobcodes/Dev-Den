@@ -688,3 +688,37 @@ The virtual environment is not activated or does not have the required packages 
 
 ### Remaining migration work
 This foundation milestone does not migrate the individual V0 content pages or address the separate production-readiness items above.
+
+---
+
+## Pages 1: Home, Categories, Activity migrated
+
+### Files created or changed
+- Added `blogApp/queries.py` for annotated card querysets and `blogApp/activity.py` for merged post/comment/member activity events.
+- Replaced Home, Categories, and Activity view output with `blogApp/pages/home.html`, `categories.html`, and `activity.html`.
+- Added shared card, vote, bookmark, feed, search, category, sidebar, and activity partials under `blogApp/templates/blogApp/partials/`.
+- Added `toggle-bookmark/<int:pk>/` as `toggle-bookmark` and `search/suggest/` as `search-suggest`.
+- Added `blogApp/test_home_categories_activity.py`.
+- Created temporary formatted copies at `frontend_src/v0/<page>/<page>.formatted.html`; original V0 sources were restored unchanged.
+
+### Filter and sort semantics
+- Home supports combinable `q`, category `id`, `sort=newest|top|discussed|trending`, `time=today|week|month|all`, `author=username`, and `page`, with 10 cards per page.
+- Category sorting uses `posts`, `active` (7-day activity), `alpha`, or `newest`; `q` matches name/description, `view` switches grid/list, and `selected` selects the preview.
+- Activity supports `type=all|posts|comments|members`, `scope=everyone|mine`, `range=today|week|month|all`, `q`, and paginated 20-event pages. Anonymous `mine` is ignored with a notice.
+
+### Removed V0 elements
+- Removed fake post vote totals, sample members, follow/member controls, vote-only activity, private-message activity, vote/grouped events, and static "Say hi" extras.
+- Category Follow buttons and member counts were removed because no follow model or real member count is available.
+- Post body HTML, V0 Key Takeaways, classic duplicate pagination, and fake category sparkline data were removed.
+
+### Verification
+- Backup: `C:\Users\Administrator\Documents\Projects\Blog2_backup_full_20261202_1012.zip` (2.58 MB) contains a consistent database copy plus `media`, `static`, `blogApp/templates`, `frontend_src`, and `docs`.
+- `manage.py check`, `makemigrations --check --dry-run`, migration tests, full test suite (42 tests, 4 skipped), and collectstatic dry-run passed.
+- Desktop and mobile browser rendering was checked for Home, Categories, and Activity. The search palette now returns 5 real post matches and supports arrow/Enter navigation.
+- Screenshots: [home-mobile.png](/c:/Users/Administrator/Documents/Projects/Blog2/home-mobile.png), [search-palette.png](/c:/Users/Administrator/Documents/Projects/Blog2/search-palette.png).
+
+### Known limitations and TODOs
+- Tailwind CDN and Lucide CDN emit a 404/CDN warning in browser console where external resources are unavailable; production should use local compiled assets.
+- V0 category sparkline is omitted because no safe grouped per-category 7-day series could be retained with a single grouped query.
+- The temporary `seed_demo` command remains for browser verification and must be removed in cleanup.
+- Vote views still accept GET for legacy compatibility; remove GET support in cleanup.
