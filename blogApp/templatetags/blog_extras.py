@@ -142,42 +142,6 @@ def query_replace(context, **kwargs):
 
 @register.filter
 def render_post_body(body):
-    """
-    Render post body as Markdown (if available) or fallback to escape + linebreaks + urlize.
-    Sanitized output to prevent XSS.
-    """
-    try:
-        import markdown
-        import nh3
-    except ImportError:
-        # Fallback: escape, linebreaks, urlize
-        from django.utils.html import escape, urlize
-        from django.utils.safestring import mark_safe
-        escaped = escape(body)
-        with_breaks = escaped.replace('\n', '<br>')
-        with_links = urlize(with_breaks)
-        return mark_safe(with_links)
+    from blogApp.markup import render_markdown
 
-    # Markdown with nh3 sanitization
-    md = markdown.Markdown(extensions=['extra'])
-    raw_html = md.convert(body)
-
-    # Safe tags and attributes
-    ALLOWED_TAGS = {
-        'p', 'br', 'strong', 'em', 'a', 'ul', 'ol', 'li',
-        'blockquote', 'code', 'pre', 'h2', 'h3', 'h4', 'hr', 'img'
-    }
-    ALLOWED_ATTRIBUTES = {
-        'a': {'href', 'rel', 'title'},
-        'img': {'src', 'alt', 'title'},
-    }
-
-    cleaner = nh3.clean(
-        raw_html,
-        tags=ALLOWED_TAGS,
-        attributes=ALLOWED_ATTRIBUTES,
-        link_rel='nofollow'
-    )
-
-    from django.utils.safestring import mark_safe
-    return mark_safe(cleaner)
+    return render_markdown(body)

@@ -90,14 +90,9 @@ class Post(models.Model):
 
     @property
     def excerpt(self):
-        if not self.description:
-            return ""
-        import re
-        text = re.sub(r'<[^>]+>', '', self.description)
-        text = text.replace('\n', ' ').strip()
-        if len(text) <= 200:
-            return text
-        return text[:197] + "..."
+        from .markup import excerpt_from
+
+        return excerpt_from(self.description)
 
     class Meta:
         ordering = ['-updated','-created']

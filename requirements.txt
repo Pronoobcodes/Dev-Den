@@ -17,6 +17,8 @@ hyperlink==21.0.0
 idna==3.11
 Incremental==24.11.0
 msgpack==1.1.2
+Markdown==3.11.4
+nh3==0.3.8
 packaging==25.0
 pillow==12.0.0
 py-ubjson==0.16.1
