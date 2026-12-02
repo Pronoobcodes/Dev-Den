@@ -19,10 +19,13 @@ class User(AbstractUser):
 
     @property
     def avatar_url(self):
-        if self.avatar and str(self.avatar) != "static/media/images/avatar.svg":
+        if (
+            self.avatar
+            and str(self.avatar) != "static/media/images/avatar.svg"
+            and self.avatar.storage.exists(self.avatar.name)
+        ):
             return self.avatar.url
-        else:
-            return static('media/images/avatar.svg')
+        return static('media/images/avatar.svg')
 
     @property
     def display_name(self):

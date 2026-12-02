@@ -6,6 +6,7 @@ from django.core.exceptions import SuspiciousFileOperation
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.files.storage import default_storage
 from django.test import TestCase, override_settings
+from django.templatetags.static import static
 from django.urls import reverse
 
 from blogApp.forms import ProfileSettingsForm, RegistrationForm
@@ -173,6 +174,12 @@ class ProfileViewsTests(TestCase):
             post=self.post,
             body="<script>alert('x')</script>",
         )
+
+    def test_missing_avatar_file_uses_static_fallback(self):
+        self.owner.avatar.name = "images/avatar.svg"
+        self.owner.save(update_fields=["avatar"])
+
+        self.assertEqual(self.owner.avatar_url, static("media/images/avatar.svg"))
 
     def test_profile_does_not_shadow_authenticated_user_context(self):
         self.client.force_login(self.viewer)
