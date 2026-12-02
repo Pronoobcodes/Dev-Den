@@ -738,3 +738,36 @@ This foundation milestone does not migrate the individual V0 content pages or ad
 - Added navbar route tests covering Home, Categories, Activity, Inbox, private messages, and unmapped routes; added coverage for all ten category color-variable values.
 - Targeted tests: 13 passed. Full suite: 45 passed, 4 skipped. `manage.py check` and `git diff --check` passed.
 - Browser verification: Home, Categories, and Activity checked at desktop and mobile widths. The active pill matched the active link after boosted navigation and resize; mobile active links matched; category preview opened and cleared on Escape; Activity Pause set `aria-pressed="true"`.
+
+---
+
+## Pages 2: Post Detail and Create/Edit Post migrated (2026-12-02)
+
+### Markdown foundation
+- Added `blogApp/markup.py` for shared Markdown rendering, heading TOC extraction, safe excerpts, and optional code-copy controls.
+- Raw HTML is escaped before rendering, then sanitized with `nh3`. Links are limited to HTTP(S)/mailto, images to HTTP(S) or configured media paths, and code classes to language identifiers.
+- Pinned `Markdown==3.11.4` and `nh3==0.3.8` in `requirements.txt`.
+
+### Post detail and comments
+- Migrated the detail route to `blogApp/templates/blogApp/pages/post_detail.html`, with real post/category/author data, TOC, sanitized body, post actions, insights, related posts, and the shared base shell.
+- Comment creation requires authentication and non-empty validated content. Comment sorting/pagination and edit/delete responses use server-rendered HTMX partials.
+- Full and boosted detail GETs increment the view count; comment-page partial requests do not.
+- Added share and delete-confirmation interactions. The page component is initialized through `postDetail()` so it parses and initializes on both normal and boosted navigation.
+
+### Create/edit form
+- Migrated create and update to `blogApp/templates/blogApp/pages/post_form.html`; the old templates remain untouched until the cleanup phase.
+- The form accepts one category (the model has a single category FK), normalizes whitespace/Unicode, reuses names case-insensitively without overwriting existing category metadata, and creates a category when needed.
+- Image upload is limited to 8 MB and PNG/JPEG/WebP/GIF content. Edit keeps the existing image unless the user replaces or clears it. Ownership is required for edits.
+- Added authenticated POST preview endpoint `post-preview/`; Markdown preview is rendered and sanitized on the server. Browser-local drafts cover title/body/category only; image data is not stored in local storage.
+- Create/update redirect to the saved post. Page CSS is in `static/css/app.css`; the shared navbar, footer, toast/confirm UI, search, progress, and back-to-top remain provided by `base.html`.
+
+### Verification
+- Added focused form, upload, create/update, preview-security, detail/comment, and code-copy tests.
+- Targeted runs: Post Form 8 passed; Post Detail 6 passed; Markdown 7 passed. Full suite: 66 passed, 4 skipped. `manage.py check` and `git diff --check` passed.
+- Browser checked editor and detail at desktop and mobile widths. The editor preview updated through HTMX, unsafe HTML displayed as text, the mobile Write/Preview tabs worked, and boosted navigation reinitialized editor/detail Alpine state and the detail share action.
+- Browser console still reports the existing Tailwind CDN production warning and missing-resource 404s; no new application runtime error remained after fixing the detail initializer.
+
+### Remaining migration work
+- The legacy `post.html` and `post_form.html` templates are intentionally retained until the final cleanup phase.
+- Profile, inbox/private messages, authentication, and profile-update pages remain for subsequent migration phases.
+- Existing project cleanup items remain: the temporary `seed_demo` command, old frontend assets/templates, and the tracked `staticfiles/` output. Do not remove them before the cleanup phase.
