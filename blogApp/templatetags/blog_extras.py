@@ -145,3 +145,15 @@ def render_post_body(body):
     from blogApp.markup import render_markdown
 
     return render_markdown(body)
+
+
+@register.filter
+def safe_url(value):
+    if not value:
+        return ""
+    parsed = urlparse(str(value).strip())
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+        return ""
+    if parsed.username or parsed.password:
+        return ""
+    return value

@@ -1,0 +1,135 @@
+{% extends "blogApp/base.html" %}
+
+{% block title %}Account settings — DevBlog{% endblock %}
+
+{% block content %}
+<div class="space-y-6" x-data="settingsPage()" data-fullname="{{ profile_form.fullname.value|default_if_none:'' }}" data-username="{{ profile_form.username.value|default_if_none:'' }}" data-bio="{{ profile_form.bio.value|default_if_none:'' }}" data-location="{{ profile_form.location.value|default_if_none:'' }}" data-website="{{ profile_form.website.value|default_if_none:'' }}" data-avatar="{{ request.user.avatar_url }}" data-default-avatar="{{ default_avatar_url }}" @beforeunload.window="if (dirty.profile || dirty.account || dirty.password) $event.preventDefault()">
+  <section class="flex flex-wrap items-end justify-between gap-4 py-5 sm:py-8">
+    <div>
+      <div class="mb-3 flex items-center gap-2 text-[10px] text-slate-500"><a href="{% url 'home' %}" class="hover:text-white">Home</a><i data-lucide="chevron-right" class="h-3 w-3"></i><span>Settings</span></div>
+      <h1 class="text-3xl font-bold tracking-[-.055em] sm:text-4xl">Account <span class="bg-gradient-to-r from-indigo-300 via-violet-300 to-blue-300 bg-clip-text text-transparent">Settings</span></h1>
+      <p class="mt-2 text-xs text-slate-400">Manage your profile, account and security.</p>
+    </div>
+    <a href="{% url 'profile' request.user.pk %}" class="flex items-center gap-1.5 rounded-xl border border-white/[.09] px-3 py-2.5 text-[10px] text-slate-300 hover:bg-white/[.04]"><i data-lucide="external-link" class="h-3.5 w-3.5"></i>View public profile</a>
+  </section>
+
+  <div class="grid items-start gap-5 md:grid-cols-[190px_minmax(0,1fr)] xl:grid-cols-[205px_minmax(0,1fr)_270px]">
+    <aside class="md:sticky md:top-24">
+      <nav class="glass flex gap-1 overflow-x-auto rounded-2xl p-1.5 md:flex-col md:overflow-visible" aria-label="Settings sections">
+        <a href="#profile" @click="active='profile'" :class="active==='profile'?'bg-white/[.07] text-white':'text-slate-500 hover:bg-white/[.035] hover:text-slate-300'" class="flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-[10px] transition"><i data-lucide="user-round" class="h-3.5 w-3.5"></i>Profile</a>
+        <a href="#account" @click="active='account'" :class="active==='account'?'bg-white/[.07] text-white':'text-slate-500 hover:bg-white/[.035] hover:text-slate-300'" class="flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-[10px] transition"><i data-lucide="at-sign" class="h-3.5 w-3.5"></i>Account</a>
+        <a href="#security" @click="active='security'" :class="active==='security'?'bg-white/[.07] text-white':'text-slate-500 hover:bg-white/[.035] hover:text-slate-300'" class="flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-[10px] transition"><i data-lucide="shield-check" class="h-3.5 w-3.5"></i>Security</a>
+      </nav>
+      <div class="glass mt-3 hidden rounded-2xl p-4 md:block">
+        <div class="flex items-center justify-between"><p class="text-[10px] font-semibold">Profile completeness</p><span class="text-[9px] text-indigo-300">{{ profile_completeness }}%</span></div>
+        <div class="relative mx-auto my-4 grid h-20 w-20 place-items-center">
+          <svg class="absolute inset-0 -rotate-90" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" stroke="rgba(255,255,255,.07)" stroke-width="5" fill="none"/><circle cx="40" cy="40" r="34" stroke="url(#completion-ring)" stroke-width="5" stroke-linecap="round" fill="none" stroke-dasharray="{{ profile_dasharray }} 214"/><defs><linearGradient id="completion-ring"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#60a5fa"/></linearGradient></defs></svg>
+          <span class="text-sm font-bold">{{ profile_completeness }}%</span>
+        </div>
+        <div class="space-y-2 text-[9px]">
+          <p class="{% if request.user.fullname %}text-emerald-300{% else %}text-slate-500{% endif %}">Name {% if request.user.fullname %}added{% else %}not added{% endif %}</p>
+          <p class="{% if request.user.bio %}text-emerald-300{% else %}text-slate-500{% endif %}">Bio {% if request.user.bio %}added{% else %}not added{% endif %}</p>
+          <p class="{% if request.user.avatar and request.user.avatar.name != 'static/media/images/avatar.svg' %}text-emerald-300{% else %}text-slate-500{% endif %}">Avatar {% if request.user.avatar and request.user.avatar.name != 'static/media/images/avatar.svg' %}uploaded{% else %}not uploaded{% endif %}</p>
+          <p class="{% if request.user.location %}text-emerald-300{% else %}text-slate-500{% endif %}">Location {% if request.user.location %}added{% else %}not added{% endif %}</p>
+          <p class="{% if request.user.website %}text-emerald-300{% else %}text-slate-500{% endif %}">Website {% if request.user.website %}added{% else %}not added{% endif %}</p>
+        </div>
+      </div>
+    </aside>
+
+    <div class="min-w-0 space-y-4">
+      <section id="profile" class="glass scroll-mt-28 rounded-2xl p-4 sm:p-6" @focusin="active='profile'">
+        <div class="mb-5 flex items-start justify-between"><div><h2 class="text-sm font-semibold">Profile</h2><p class="mt-1 text-[10px] text-slate-500">Your public identity on DevBlog.</p></div><span class="rounded-full border border-emerald-300/10 bg-emerald-300/[.05] px-2 py-1 text-[8px] text-emerald-300">Public</span></div>
+        <form method="post" action="{% url 'update-user' %}" enctype="multipart/form-data" @input="dirty.profile=true" @submit="saving.profile=true">
+          {% csrf_token %}<input type="hidden" name="form_type" value="profile"><input type="hidden" name="remove_avatar" :value="removeAvatar ? 'on' : ''">
+          <div class="mb-5 flex flex-wrap items-center gap-4">
+            <div class="relative"><img :src="avatar" alt="Profile avatar preview" class="h-20 w-20 rounded-full border-2 border-indigo-400/60 object-cover p-0.5" style="view-transition-name:profile-avatar"><label for="avatar-input" class="absolute inset-0 grid cursor-pointer place-items-center rounded-full bg-black/50 text-white opacity-0 transition hover:opacity-100" aria-label="Choose a new avatar"><i data-lucide="camera" class="h-5 w-5"></i></label></div>
+            <input id="avatar-input" name="avatar" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" @change="previewAvatar($event)">
+            <div><div class="flex gap-2"><label for="avatar-input" class="btn-sheen cursor-pointer rounded-lg bg-gradient-to-r from-indigo-500 to-blue-500 px-3 py-2 text-[9px] font-semibold">Upload new</label><button type="button" @click="removeAvatar=true;avatar=defaultAvatar;dirty.profile=true" class="rounded-lg border border-white/[.08] px-3 py-2 text-[9px] text-slate-400 hover:text-white">Remove</button></div><p class="mt-2 text-[9px] text-slate-600">PNG, JPG or WebP · max 5 MB</p></div>
+          </div>
+          {% if profile_form.avatar.errors %}<p class="mb-3 text-[9px] text-rose-300" role="alert">{{ profile_form.avatar.errors }}</p>{% endif %}
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="block"><span class="mb-1.5 block text-[9px] text-slate-400">Full name</span>{{ profile_form.fullname }}{% if profile_form.fullname.errors %}<span class="mt-1 block text-[9px] text-rose-300">{{ profile_form.fullname.errors }}</span>{% endif %}</label>
+            <label class="block"><span class="mb-1.5 block text-[9px] text-slate-400">Username</span><span class="relative block"><input id="settings-username" name="username" x-model="username" autocomplete="username" required minlength="3" maxlength="40" value="{{ profile_form.username.value|default_if_none:'' }}" hx-get="{% url 'check-username' %}" hx-trigger="keyup changed delay:400ms" hx-target="#settings-username-status" class="input-field h-10 w-full rounded-xl bg-black/20 px-3 pr-28 text-xs outline-none"><span id="settings-username-status" class="absolute right-3 top-1/2 -translate-y-1/2 text-[9px]"></span></span>{% if profile_form.username.errors %}<span class="mt-1 block text-[9px] text-rose-300">{{ profile_form.username.errors }}</span>{% endif %}</label>
+            <label class="block sm:col-span-2"><span class="mb-1.5 block text-[9px] text-slate-400">Bio</span>{{ profile_form.bio }}{% if profile_form.bio.errors %}<span class="mt-1 block text-[9px] text-rose-300">{{ profile_form.bio.errors }}</span>{% endif %}<span class="mt-1 block text-right text-[8px] text-slate-600" x-text="bio.length + '/160'"></span></label>
+            <label class="block"><span class="mb-1.5 block text-[9px] text-slate-400">Location</span>{{ profile_form.location }}{% if profile_form.location.errors %}<span class="mt-1 block text-[9px] text-rose-300">{{ profile_form.location.errors }}</span>{% endif %}</label>
+            <label class="block"><span class="mb-1.5 block text-[9px] text-slate-400">Website</span>{{ profile_form.website }}{% if profile_form.website.errors %}<span class="mt-1 block text-[9px] text-rose-300">{{ profile_form.website.errors }}</span>{% endif %}</label>
+          </div>
+          <div class="mt-5 flex justify-end"><button type="submit" :disabled="!dirty.profile || saving.profile" class="btn-sheen rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-4 py-2.5 text-[10px] font-semibold disabled:cursor-not-allowed disabled:opacity-50">Save profile</button></div>
+        </form>
+      </section>
+
+      <section id="account" class="glass scroll-mt-28 rounded-2xl p-4 sm:p-6" @focusin="active='account'">
+        <div class="mb-5"><h2 class="text-sm font-semibold">Account</h2><p class="mt-1 text-[10px] text-slate-500">Your login details and account information.</p></div>
+        <form method="post" action="{% url 'update-user' %}" @input="dirty.account=true" @submit="saving.account=true">
+          {% csrf_token %}<input type="hidden" name="form_type" value="account">
+          <label class="block"><span class="mb-1.5 block text-[9px] text-slate-400">Email address</span>{{ email_form.email }}{% if email_form.email.errors %}<span class="mt-1 block text-[9px] text-rose-300" role="alert">{{ email_form.email.errors }}</span>{% endif %}</label>
+          <div class="mt-4 divide-y divide-white/[.05] rounded-xl border border-white/[.06] px-3"><div class="flex items-center justify-between py-3 text-[9px]"><span class="text-slate-500">Member since</span><span class="text-slate-300">{{ request.user.date_joined|date:"F Y" }}</span></div><div class="flex items-center justify-between py-3 text-[9px]"><span class="text-slate-500">User ID</span><span class="text-slate-300">{{ request.user.pk }}</span></div></div>
+          <div class="mt-4 flex justify-end"><button type="submit" :disabled="!dirty.account || saving.account" class="rounded-xl border border-white/[.08] px-3.5 py-2 text-[9px] text-slate-300 hover:bg-white/[.04] disabled:cursor-not-allowed disabled:opacity-50">Save email</button></div>
+        </form>
+      </section>
+
+      <section id="security" class="glass scroll-mt-28 rounded-2xl p-4 sm:p-6" @focusin="active='security'">
+        <div class="mb-5"><h2 class="text-sm font-semibold">Security</h2><p class="mt-1 text-[10px] text-slate-500">Keep your account protected with a strong password.</p></div>
+        <form method="post" action="{% url 'update-user' %}" @input="dirty.password=true" @submit="saving.password=true">
+          {% csrf_token %}<input type="hidden" name="form_type" value="password">
+          {% if password_form.non_field_errors %}<div class="mb-3 rounded-xl border border-rose-400/20 bg-rose-400/[.06] p-3 text-[9px] text-rose-200" role="alert">{{ password_form.non_field_errors }}</div>{% endif %}
+          <div class="space-y-3">
+            {% for field in password_form %}
+              <label class="block"><span class="mb-1.5 block text-[9px] text-slate-400">{{ field.label }}</span>{{ field }}{% if field.errors %}<span class="mt-1 block text-[9px] text-rose-300" role="alert">{{ field.errors }}</span>{% endif %}</label>
+            {% endfor %}
+          </div>
+          <div class="mt-3 text-[8px] leading-4 text-slate-500">{{ password_form.new_password1.help_text }}</div>
+          <div class="mt-4 flex justify-end"><button type="submit" :disabled="!dirty.password || saving.password" class="btn-sheen rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-4 py-2.5 text-[9px] font-semibold disabled:cursor-not-allowed disabled:opacity-50">Update password</button></div>
+        </form>
+      </section>
+    </div>
+
+    <aside class="md:col-span-2 xl:sticky xl:top-24 xl:col-span-1">
+      <div class="glass rounded-2xl p-4">
+        <div class="mb-4 flex items-center justify-between"><h2 class="text-xs font-semibold">Live preview</h2><span class="flex items-center gap-1 text-[8px] text-emerald-300"><i class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400"></i>Live</span></div>
+        <div class="mb-3 flex rounded-lg bg-white/[.035] p-1"><button type="button" @click="previewMode='card'" :class="previewMode==='card'?'bg-white/[.08] text-white':'text-slate-500'" class="flex-1 rounded-md py-1.5 text-[8px]">Profile card</button><button type="button" @click="previewMode='author'" :class="previewMode==='author'?'bg-white/[.08] text-white':'text-slate-500'" class="flex-1 rounded-md py-1.5 text-[8px]">Post author</button></div>
+        <div x-show="previewMode==='card'" class="overflow-hidden rounded-xl border border-white/[.07] bg-[#0b0c12]"><div class="h-20 bg-gradient-to-br from-indigo-500/50 via-violet-500/30 to-blue-500/40"></div><div class="px-3 pb-4"><img :src="avatar" alt="Profile preview avatar" class="-mt-7 h-14 w-14 rounded-full border-[3px] border-[#0b0c12] object-cover"><p class="mt-2 text-xs font-semibold" x-text="fullname || 'Your name'"></p><p class="text-[9px] text-indigo-300" x-text="'@' + (username || 'username')"></p><p class="mt-3 min-h-8 whitespace-pre-line text-[9px] leading-4 text-slate-400" x-text="bio || 'Your bio will appear here...'"></p><div class="mt-3 space-y-1.5 text-[8px] text-slate-500"><p x-show="location" class="flex items-center gap-1"><i data-lucide="map-pin" class="h-3 w-3"></i><span x-text="location"></span></p><p x-show="website" class="truncate"><i data-lucide="globe-2" class="mr-1 inline h-3 w-3"></i><span x-text="website"></span></p></div></div></div>
+        <div x-show="previewMode==='author'" x-cloak class="rounded-xl border border-white/[.07] bg-[#0b0c12] p-3"><div class="flex items-center gap-2"><img :src="avatar" alt="Author preview avatar" class="h-8 w-8 rounded-full object-cover"><span class="min-w-0"><span class="block truncate text-[10px] font-semibold" x-text="fullname || 'Your name'"></span><span class="text-[8px] text-slate-500" x-text="'@' + (username || 'username')"></span></span></div><div class="mt-3 rounded-lg bg-white/[.025] p-2.5"><div class="skeleton h-2 w-3/4 rounded"></div><div class="skeleton mt-2 h-2 w-full rounded"></div><div class="skeleton mt-2 h-2 w-2/3 rounded"></div></div></div>
+        <p class="mt-3 text-center text-[8px] text-slate-600">Preview updates as you edit</p>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function settingsPage() {
+    return {
+      fullname: "",
+      username: "",
+      bio: "",
+      location: "",
+      website: "",
+      avatar: "",
+      defaultAvatar: "",
+      removeAvatar: false,
+      active: "{{ active_section|escapejs }}",
+      previewMode: "card",
+      dirty: { profile: false, account: false, password: false },
+      saving: { profile: false, account: false, password: false },
+      init() {
+        this.fullname = this.$el.dataset.fullname;
+        this.username = this.$el.dataset.username;
+        this.bio = this.$el.dataset.bio;
+        this.location = this.$el.dataset.location;
+        this.website = this.$el.dataset.website;
+        this.avatar = this.$el.dataset.avatar;
+        this.defaultAvatar = this.$el.dataset.defaultAvatar;
+      },
+      previewAvatar(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        this.removeAvatar = false;
+        this.avatar = URL.createObjectURL(file);
+        this.dirty.profile = true;
+      }
+    };
+  }
+</script>
+{% endblock %}

@@ -311,6 +311,15 @@ body:before {
   animation-delay: calc(var(--i) * 7ms);
 }
 
+/* Profile and account settings */
+.profile-avatar {
+  view-transition-name: profile-avatar;
+}
+
+.tab-indicator {
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.28s;
+}
+
 /* Shared page actions */
 .btn-sheen {
   position: relative;

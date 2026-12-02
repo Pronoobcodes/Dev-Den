@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+from django.db.models import Count
+from django.db.models.functions import TruncDate
 from django.utils import timezone
 
 from .models import Post, Message, User
@@ -79,3 +81,67 @@ def build_activity_feed(limit=20, type_filter="all", scope="everyone",
         )
         event["stagger_ms"] = min(index, 12) * 35
     return types
+
+
+def build_profile_activity(user, limit=20):
+    posts = Post.objects.filter(created_by=user).select_related(
+        "category"
+    ).order_by("-created")[:limit]
+    comments = Message.objects.filter(user=user).select_related(
+        "post", "post__category"
+    ).order_by("-created")[:limit]
+
+    events = [
+        {"type": "post", "post": post, "created": post.created}
+        for post in posts
+    ]
+    events.extend(
+        {"type": "comment", "comment": comment, "post": comment.post, "created": comment.created}
+        for comment in comments
+    )
+    if user.date_joined:
+        events.append({"type": "member", "created": user.date_joined})
+    events.sort(key=lambda event: event["created"], reverse=True)
+
+    today = timezone.localdate()
+    yesterday = today - timedelta(days=1)
+    for event in events[:limit]:
+        day = timezone.localtime(event["created"]).date()
+        event["day_label"] = "Today" if day == today else (
+            "Yesterday" if day == yesterday else day.strftime("%b %d, %Y").replace(" 0", " ")
+        )
+    return events[:limit]
+
+
+def build_profile_heatmap(user, days=84):
+    today = timezone.localdate()
+    first_day = today - timedelta(days=days - 1)
+    start = timezone.make_aware(
+        timezone.datetime.combine(first_day, timezone.datetime.min.time())
+    )
+    end = timezone.now()
+    counts = {first_day + timedelta(days=index): 0 for index in range(days)}
+
+    sources = (
+        Post.objects.filter(created_by=user, created__gte=start, created__lte=end),
+        Message.objects.filter(user=user, created__gte=start, created__lte=end),
+    )
+    for source in sources:
+        rows = source.annotate(day=TruncDate("created")).values("day").annotate(
+            total=Count("pk")
+        )
+        for row in rows:
+            if row["day"] in counts:
+                counts[row["day"]] += row["total"]
+
+    cells = []
+    for index, (day, count) in enumerate(counts.items()):
+        level = 0 if count == 0 else min(4, (count + 1) // 2)
+        cells.append({
+            "date": day,
+            "date_label": f"{day:%b} {day.day}",
+            "count": count,
+            "level": level,
+            "index": index,
+        })
+    return cells

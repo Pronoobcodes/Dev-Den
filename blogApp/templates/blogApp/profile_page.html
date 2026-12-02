@@ -1,0 +1,147 @@
+{% extends "blogApp/base.html" %}
+{% load blog_extras %}
+
+{% block title %}{{ profile_user.display_name }} — DevBlog{% endblock %}
+
+{% block content %}
+<div class="space-y-5" x-data="profilePage()" data-active-tab="{{ active_tab }}" @htmx:after-settle.camel.window="syncTab()" @popstate.window="syncTab()" @resize.window="$nextTick(() => positionIndicator())">
+  <section class="animate-[rise_.65s_ease_both]">
+    <div class="mesh relative h-36 overflow-hidden rounded-t-3xl border border-white/[.08] sm:h-48">
+      <div class="absolute -left-10 top-0 h-52 w-52 animate-float rounded-full bg-indigo-500/30 blur-[75px]"></div>
+      <div class="absolute right-[22%] -top-16 h-64 w-64 animate-float rounded-full bg-violet-500/20 blur-[90px]" style="animation-delay:-2s"></div>
+      <div class="absolute inset-0 bg-gradient-to-b from-transparent to-[#08090e]/60"></div>
+    </div>
+    <div class="glass relative rounded-b-3xl border-t-0 px-5 pb-5 pt-[70px] sm:px-8 sm:pb-7 sm:pt-6">
+      <div class="absolute -top-[56px] left-5 sm:left-8">
+        <div class="gradient-border">
+          <img class="profile-avatar h-[104px] w-[104px] rounded-full border-4 border-[#0b0c12] object-cover" src="{{ profile_user.avatar_url }}" alt="{{ profile_user.display_name }}">
+        </div>
+      </div>
+      <div class="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+        <div class="min-w-0">
+          <h1 class="text-2xl font-bold tracking-[-.05em] text-white">{{ profile_user.display_name }}</h1>
+          <p class="mt-1 text-xs text-slate-500">@{{ profile_user.username }}</p>
+          {% if profile_user.bio %}<p class="mt-3 max-w-2xl whitespace-pre-line text-xs leading-5 text-slate-400 sm:text-sm">{{ profile_user.bio }}</p>{% endif %}
+          <div class="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[10px] text-slate-500">
+            {% if profile_user.location %}<span class="flex items-center gap-1.5"><i data-lucide="map-pin" class="h-3.5 w-3.5"></i>{{ profile_user.location }}</span>{% endif %}
+            {% with website=profile_user.website|safe_url %}
+              {% if website %}<a href="{{ website }}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 text-indigo-300 hover:text-white"><i data-lucide="link" class="h-3.5 w-3.5"></i>{{ profile_user.website }}</a>{% endif %}
+            {% endwith %}
+            <span class="flex items-center gap-1.5"><i data-lucide="calendar-days" class="h-3.5 w-3.5"></i>Joined {{ profile_user.date_joined|date:"F Y" }}</span>
+          </div>
+        </div>
+        <div class="flex shrink-0 gap-2">
+          {% if is_owner %}
+            <a href="{% url 'update-user' %}" class="btn-sheen flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-4 py-2.5 text-[11px] font-semibold"><i data-lucide="user-round-pen" class="h-3.5 w-3.5"></i>Edit profile</a>
+            <a href="{% url 'create-post' %}" class="btn-ghost flex items-center gap-2 rounded-xl px-4 py-2.5 text-[11px] font-medium"><i data-lucide="plus" class="h-3.5 w-3.5"></i>Create post</a>
+          {% elif request.user.is_authenticated %}
+            <a href="{% url 'private-messages' profile_user.username %}" class="btn-sheen flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-4 py-2.5 text-[11px] font-semibold"><i data-lucide="send" class="h-3.5 w-3.5"></i>Send message</a>
+          {% else %}
+            <a href="{% url 'login' %}" class="btn-sheen flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-4 py-2.5 text-[11px] font-semibold"><i data-lucide="log-in" class="h-3.5 w-3.5"></i>Log in to message</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Profile statistics">
+    <div class="glass rounded-2xl p-4"><i data-lucide="file-text" class="h-4 w-4 text-indigo-300"></i><p class="mt-3 text-2xl font-bold">{{ post_count }}</p><p class="mt-1 text-[10px] text-slate-500">Posts</p></div>
+    <div class="glass rounded-2xl p-4"><i data-lucide="messages-square" class="h-4 w-4 text-violet-300"></i><p class="mt-3 text-2xl font-bold">{{ comment_count }}</p><p class="mt-1 text-[10px] text-slate-500">Comments</p></div>
+    <div class="glass rounded-2xl p-4"><i data-lucide="sparkles" class="h-4 w-4 text-amber-300"></i><p class="mt-3 text-2xl font-bold">{{ karma }}</p><p class="mt-1 text-[10px] text-slate-500">Karma</p></div>
+    <div class="glass rounded-2xl p-4"><i data-lucide="calendar-heart" class="h-4 w-4 text-cyan-300"></i><p class="mt-3 text-2xl font-bold">{{ days_joined }}</p><p class="mt-1 text-[10px] text-slate-500">Days here</p></div>
+  </section>
+
+  <nav class="sticky top-[68px] z-30" aria-label="Profile sections">
+    <div class="glass overflow-x-auto rounded-2xl p-1.5 [scrollbar-width:none]">
+      <div class="relative flex min-w-max gap-1" x-ref="tabs" x-init="$nextTick(() => positionIndicator())">
+        <span class="tab-indicator absolute bottom-0 h-[2px] rounded-full bg-gradient-to-r from-indigo-400 to-blue-400" :style="`left:${indicatorLeft}px;width:${indicatorWidth}px`" aria-hidden="true"></span>
+        <a data-tab="posts" href="{% url 'profile' profile_user.pk %}?tab=posts" hx-get="{% url 'profile' profile_user.pk %}?tab=posts" hx-target="#profile-content" hx-swap="innerHTML" hx-push-url="true" @click="setTab('posts')" :aria-current="tab === 'posts' ? 'page' : null" :class="tab === 'posts' ? 'text-white' : 'text-slate-500 hover:text-slate-200'" class="tab-button flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-medium transition"><i data-lucide="grid-2x2" class="h-3.5 w-3.5"></i>Posts <span class="rounded-full bg-white/[.06] px-1.5 py-0.5 text-[9px]">{{ post_count }}</span></a>
+        <a data-tab="comments" href="{% url 'profile' profile_user.pk %}?tab=comments" hx-get="{% url 'profile' profile_user.pk %}?tab=comments" hx-target="#profile-content" hx-swap="innerHTML" hx-push-url="true" @click="setTab('comments')" :aria-current="tab === 'comments' ? 'page' : null" :class="tab === 'comments' ? 'text-white' : 'text-slate-500 hover:text-slate-200'" class="tab-button flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-medium transition"><i data-lucide="message-circle" class="h-3.5 w-3.5"></i>Comments <span class="rounded-full bg-white/[.06] px-1.5 py-0.5 text-[9px]">{{ comment_count }}</span></a>
+        {% if is_owner %}
+          <a data-tab="upvoted" href="{% url 'profile' profile_user.pk %}?tab=upvoted" hx-get="{% url 'profile' profile_user.pk %}?tab=upvoted" hx-target="#profile-content" hx-swap="innerHTML" hx-push-url="true" @click="setTab('upvoted')" :aria-current="tab === 'upvoted' ? 'page' : null" :class="tab === 'upvoted' ? 'text-white' : 'text-slate-500 hover:text-slate-200'" class="tab-button flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-medium transition"><i data-lucide="arrow-big-up" class="h-3.5 w-3.5"></i>Upvoted</a>
+          <a data-tab="bookmarks" href="{% url 'profile' profile_user.pk %}?tab=bookmarks" hx-get="{% url 'profile' profile_user.pk %}?tab=bookmarks" hx-target="#profile-content" hx-swap="innerHTML" hx-push-url="true" @click="setTab('bookmarks')" :aria-current="tab === 'bookmarks' ? 'page' : null" :class="tab === 'bookmarks' ? 'text-white' : 'text-slate-500 hover:text-slate-200'" class="tab-button flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-medium transition"><i data-lucide="bookmark" class="h-3.5 w-3.5"></i>Bookmarks</a>
+        {% endif %}
+        <a data-tab="activity" href="{% url 'profile' profile_user.pk %}?tab=activity" hx-get="{% url 'profile' profile_user.pk %}?tab=activity" hx-target="#profile-content" hx-swap="innerHTML" hx-push-url="true" @click="setTab('activity')" :aria-current="tab === 'activity' ? 'page' : null" :class="tab === 'activity' ? 'text-white' : 'text-slate-500 hover:text-slate-200'" class="tab-button flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-medium transition"><i data-lucide="activity" class="h-3.5 w-3.5"></i>Activity</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.8fr)_minmax(270px,.85fr)]">
+    <section id="profile-content" class="min-w-0" aria-live="polite">
+      {% include "blogApp/partials/profile_tab_content.html" %}
+    </section>
+    <aside class="space-y-4 lg:sticky lg:top-28 lg:self-start">
+      <div class="glass rounded-2xl p-5">
+        <div class="flex items-center gap-2"><i data-lucide="user-round" class="h-4 w-4 text-indigo-300"></i><h2 class="text-sm font-semibold">About {{ profile_user.display_name }}</h2></div>
+        {% if profile_user.bio %}<p class="mt-3 whitespace-pre-line text-[11px] leading-5 text-slate-400">{{ profile_user.bio }}</p>{% else %}<p class="mt-3 text-[11px] leading-5 text-slate-500">No bio added yet.</p>{% endif %}
+        <div class="mt-4 space-y-2.5 border-t border-white/[.06] pt-4 text-[10px] text-slate-500">
+          {% if profile_user.location %}<p class="flex items-center gap-2"><i data-lucide="map-pin" class="h-3.5 w-3.5"></i>{{ profile_user.location }}</p>{% endif %}
+          {% with website=profile_user.website|safe_url %}{% if website %}<a href="{{ website }}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 text-indigo-300 hover:text-white"><i data-lucide="external-link" class="h-3.5 w-3.5"></i>{{ profile_user.website }}</a>{% endif %}{% endwith %}
+          <p class="flex items-center gap-2"><i data-lucide="calendar" class="h-3.5 w-3.5"></i>Member since {{ profile_user.date_joined|date:"F Y" }}</p>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-5">
+        <div class="flex items-center justify-between"><h2 class="text-sm font-semibold">Top categories</h2><a href="{% url 'categories' %}" class="text-[9px] text-indigo-300 hover:text-white">Explore</a></div>
+        <div class="mt-4 space-y-3">
+          {% for category in top_categories %}
+            <div>
+              <div class="mb-1.5 flex justify-between text-[10px]"><a href="{% url 'home' %}?category={{ category.pk }}" class="text-slate-300 hover:text-white">{{ category.name }}</a><span class="text-slate-600">{{ category.post_count }} posts</span></div>
+              <div class="h-1 overflow-hidden rounded-full bg-white/[.06]"><div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-blue-400" style="width:{{ category.bar_width }}%"></div></div>
+            </div>
+          {% empty %}
+            <p class="mt-3 text-[10px] text-slate-600">No categories yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-5">
+        <div class="flex items-center justify-between"><h2 class="text-sm font-semibold">Activity</h2><span class="text-[9px] text-slate-600">Last 12 weeks</span></div>
+        <div class="mt-4 flex gap-[3px]">
+          <div class="grid grid-rows-7 gap-[3px] text-[8px] text-slate-600"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div>
+          <div class="grid flex-1 grid-flow-col grid-rows-7 gap-[3px]" role="img" aria-label="Post and comment activity for the last 12 weeks">
+            {% for cell in heatmap %}
+              <span class="heat-cell group relative aspect-square min-w-0 rounded-[2px] {% if cell.level == 0 %}bg-white/[.04]{% elif cell.level == 1 %}bg-indigo-900/80{% elif cell.level == 2 %}bg-indigo-700/80{% elif cell.level == 3 %}bg-indigo-500/80{% else %}bg-indigo-300{% endif %}" style="--i:{{ cell.index }}" title="{{ cell.count }} contributions on {{ cell.date_label }}"></span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="mt-3 flex items-center justify-between text-[9px] text-slate-600"><span>Less</span><div class="flex gap-1"><i class="h-2.5 w-2.5 rounded-[2px] bg-white/[.04]"></i><i class="h-2.5 w-2.5 rounded-[2px] bg-indigo-900/80"></i><i class="h-2.5 w-2.5 rounded-[2px] bg-indigo-700/80"></i><i class="h-2.5 w-2.5 rounded-[2px] bg-indigo-500/80"></i><i class="h-2.5 w-2.5 rounded-[2px] bg-indigo-300"></i></div><span>More</span></div>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+  <script>
+    function profilePage() {
+      return {
+        tab: "posts",
+        indicatorLeft: 0,
+        indicatorWidth: 0,
+        init() {
+          this.syncTab();
+          this.$nextTick(() => this.positionIndicator());
+        },
+        syncTab() {
+          const requested = new URLSearchParams(window.location.search).get("tab");
+          const available = Array.from(this.$refs.tabs.querySelectorAll("[data-tab]"), (item) => item.dataset.tab);
+          if (requested && available.includes(requested)) this.tab = requested;
+          this.$nextTick(() => this.positionIndicator());
+        },
+        setTab(name) {
+          this.tab = name;
+          this.$nextTick(() => this.positionIndicator());
+        },
+        positionIndicator() {
+          const link = Array.from(this.$refs.tabs.querySelectorAll("[data-tab]")).find((item) => item.dataset.tab === this.tab);
+          if (!link) return;
+          const parent = this.$refs.tabs.getBoundingClientRect();
+          const rect = link.getBoundingClientRect();
+          this.indicatorLeft = rect.left - parent.left;
+          this.indicatorWidth = rect.width;
+        }
+      };
+    }
+  </script>
+{% endblock %}

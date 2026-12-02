@@ -771,3 +771,17 @@ This foundation milestone does not migrate the individual V0 content pages or ad
 - The legacy `post.html` and `post_form.html` templates are intentionally retained until the final cleanup phase.
 - Profile, inbox/private messages, authentication, and profile-update pages remain for subsequent migration phases.
 - Existing project cleanup items remain: the temporary `seed_demo` command, old frontend assets/templates, and the tracked `staticfiles/` output. Do not remove them before the cleanup phase.
+
+## Pages 3: Authentication and Profile migrated (2026-12-02)
+
+### Changes
+- Added shared V0-derived login/register pages with email login, server-side validation, case-insensitive email lookup, username availability checks, and POST-only logout.
+- Added profile tabs for posts, comments, upvotes, bookmarks, and activity, with owner-only tabs, server pagination, profile statistics, and a real 12-week contribution heatmap.
+- Added account settings for profile details, avatar upload/removal, email updates, and password changes while preserving the logged-in session.
+- Enabled `django-cleanup` for replaced uploaded avatars; the default static avatar and files outside the media root are protected.
+- Kept the legacy profile and update-user templates intact; new pages use `profile_page.html` and `update_user_page.html`.
+
+### Verification
+- Auth/profile tests: 28 passed. Full suite: 94 passed, 4 skipped. `manage.py check`, `makemigrations --check --dry-run`, `collectstatic --noinput --dry-run`, and `git diff --check` passed.
+- Browser: registration and logout worked; settings and profile pages rendered at desktop and 390px mobile widths without horizontal overflow; the profile Activity tab updated through HTMX. The temporary browser account was removed.
+- Existing Tailwind CDN warning and a 404 resource warning remain visible in the browser console; no new application runtime error was observed.

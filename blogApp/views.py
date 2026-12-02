@@ -1,65 +1,126 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse, JsonResponse
+from django.core.exceptions import ValidationError
 from django.db.models import F, Q, Count, Exists, OuterRef
 from django.db.models.functions import TruncDate
 from django.core.paginator import Paginator
 from django.utils import timezone
-from django.utils.http import urlencode
+from django.utils.http import urlencode, url_has_allowed_host_and_scheme
 from datetime import timedelta
 from django.urls import reverse
 from django.shortcuts import render
-from django.contrib.auth import login, logout, authenticate
+from django.contrib.auth import login, logout, authenticate, update_session_auth_hash
+from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.conf import settings
+from django.templatetags.static import static
 from .models import Post, Category, Message, User
 from chat.models import PrivateMessage
-from .forms import CommentForm, PostForm, CustomUserCreationForm, CustomUserUpdateForm
+from .forms import (
+    CommentForm,
+    EmailLoginForm,
+    EmailSettingsForm,
+    PostForm,
+    ProfileSettingsForm,
+    RegistrationForm,
+    validate_username,
+)
 from .markup import excerpt_from, render_markdown_document
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 from .queries import posts_for_cards
-from .activity import build_activity_feed
+from .activity import build_activity_feed, build_profile_activity, build_profile_heatmap
 from .htmx_utils import render_htmx, htmx_toast, htmx_redirect
 # Create your views here.
 
 
 def register_view(request):
-    form = CustomUserCreationForm()
-    if request.method == 'POST':
-        form = CustomUserCreationForm(request.POST, request.FILES)
-        if form.is_valid():
-            user = form.save(commit=False)
-            user.email = user.email.lower()
-            user. save()
-            login(request, user, backend='blogApp.backends.EmailBackend')
-            return redirect('home')
-        messages.error(request, 'An error occured during registration')
-    return render(request, 'blogApp/login_register.html', {'form':form})
+    form = RegistrationForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        login(request, user, backend="blogApp.backends.EmailBackend")
+        return redirect("home")
+    return render(
+        request,
+        "blogApp/auth.html",
+        _auth_page_context(form, "register"),
+    )
 
 
 def login_view(request):
-    page = 'login'
     if request.user.is_authenticated:
         return redirect('home')
 
-    if request.method == 'POST':
-        email = request.POST.get('email').lower()
-        password = request.POST.get('password')
-
-        user = authenticate(request, email=email, password=password)
-
+    form = EmailLoginForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = authenticate(
+            request,
+            email=form.cleaned_data["email"].lower(),
+            password=form.cleaned_data["password"],
+        )
         if user is not None:
-            login(request, user, backend='blogApp.backends.EmailBackend')
-            return redirect('home')
+            login(request, user, backend="blogApp.backends.EmailBackend")
+            next_url = request.POST.get("next") or request.GET.get("next")
+            if next_url and url_has_allowed_host_and_scheme(
+                next_url,
+                allowed_hosts={request.get_host()},
+                require_https=request.is_secure(),
+            ):
+                return redirect(next_url)
+            return redirect("home")
+        form.add_error(None, "Invalid email or password.")
+    return render(
+        request,
+        "blogApp/auth.html",
+        _auth_page_context(
+            form,
+            "login",
+            request.POST.get("next") or request.GET.get("next", ""),
+        ),
+    )
+
+
+def _auth_page_context(form, mode, next_url=""):
+    return {
+        "form": form,
+        "auth_mode": mode,
+        "next_url": next_url,
+        "member_count": User.objects.count(),
+        "post_count": Post.objects.count(),
+        "category_count": Category.objects.count(),
+        "featured_post": Post.objects.select_related(
+            "created_by", "category"
+        ).order_by("-created").first(),
+        "recent_members": User.objects.order_by("-date_joined")[:3],
+    }
+
+
+@require_GET
+def username_status_view(request):
+    username = request.GET.get("username", "").strip()
+    invalid = False
+    available = False
+    if username:
+        try:
+            validate_username(username)
+        except ValidationError:
+            invalid = True
         else:
-            messages.error(request, 'Invalid email or password')
+            users = User.objects.filter(username__iexact=username)
+            if request.user.is_authenticated:
+                users = users.exclude(pk=request.user.pk)
+            available = not users.exists()
+    return render(
+        request,
+        "blogApp/partials/username_status.html",
+        {"username": username, "invalid": invalid, "available": available},
+    )
 
-    context = {'page': page}
-    return render(request, 'blogApp/login_register.html', context)
 
-
+@require_POST
 def logout_view(request):
     logout(request)
+    messages.success(request, "You've been logged out. See you soon!")
     return redirect('home')
 
 
@@ -257,12 +318,94 @@ def post_view(request, pk):
 
 
 def profile_view(request, pk):
-    user = get_object_or_404(User, id=pk)
-    posts = user.post_set.all()
-    post_messages = user.message_set.all()
-    categories =  Category.objects.all()
-    context = {'user':user, 'posts':posts, 'post_messages':post_messages, 'categories':categories}
-    return render(request, 'blogApp/profile.html', context)
+    profile_user = get_object_or_404(User, pk=pk)
+    is_owner = request.user.is_authenticated and request.user.pk == profile_user.pk
+    active_tab = request.GET.get("tab", "posts")
+    available_tabs = {"posts", "comments", "activity"}
+    if is_owner:
+        available_tabs.update({"upvoted", "bookmarks"})
+    if active_tab not in available_tabs:
+        active_tab = "posts"
+
+    try:
+        page_number = int(request.GET.get("page", 1))
+    except (TypeError, ValueError):
+        page_number = 1
+    page_number = min(max(page_number, 1), 250)
+    page_size = 8
+    sort = request.GET.get("sort", "newest")
+    if sort not in {"newest", "top", "discussed"}:
+        sort = "newest"
+
+    tab_page = None
+    if active_tab == "posts":
+        posts = Post.objects.filter(created_by=profile_user).select_related(
+            "created_by", "category"
+        ).annotate(
+            upvote_total=Count("upvotes", distinct=True),
+            downvote_total=Count("downvotes", distinct=True),
+            comment_count=Count("message", distinct=True),
+        )
+        if sort == "top":
+            posts = posts.order_by(
+                (F("upvote_total") - F("downvote_total")).desc(), "-created"
+            )
+        elif sort == "discussed":
+            posts = posts.order_by("-comment_count", "-created")
+        else:
+            posts = posts.order_by("-created")
+        tab_page = Paginator(posts, page_size).get_page(page_number)
+    elif active_tab == "comments":
+        comments = Message.objects.filter(user=profile_user).select_related(
+            "post", "post__category", "post__created_by"
+        ).order_by("-created")
+        tab_page = Paginator(comments, page_size).get_page(page_number)
+    elif active_tab == "upvoted":
+        posts = Post.objects.filter(upvotes=profile_user).select_related(
+            "created_by", "category"
+        ).order_by("-created")
+        tab_page = Paginator(posts, page_size).get_page(page_number)
+    elif active_tab == "bookmarks":
+        posts = Post.objects.filter(bookmarks=profile_user).select_related(
+            "created_by", "category"
+        ).order_by("-created")
+        tab_page = Paginator(posts, page_size).get_page(page_number)
+    else:
+        event_limit = page_number * page_size + 1
+        events = build_profile_activity(profile_user, limit=event_limit)
+        tab_page = Paginator(events, page_size).get_page(page_number)
+
+    top_categories = list(Category.objects.filter(
+        post__created_by=profile_user
+    ).annotate(
+        post_count=Count("post", distinct=True)
+    ).order_by("-post_count", "name")[:4])
+    max_category_posts = max(
+        (category.post_count for category in top_categories),
+        default=1,
+    )
+    for category in top_categories:
+        category.bar_width = round(category.post_count * 100 / max_category_posts)
+
+    context = {
+        "profile_user": profile_user,
+        "is_owner": is_owner,
+        "active_tab": active_tab,
+        "tab_page": tab_page,
+        "sort": sort,
+        "post_count": profile_user.post_set.count(),
+        "comment_count": profile_user.message_set.count(),
+        "karma": profile_user.karma,
+        "days_joined": max(
+            0,
+            (timezone.localdate() - timezone.localtime(profile_user.date_joined).date()).days,
+        ) if profile_user.date_joined else 0,
+        "top_categories": top_categories,
+        "heatmap": build_profile_heatmap(profile_user),
+    }
+    if getattr(request, "htmx", None) and not request.htmx.boosted:
+        return render(request, "blogApp/partials/profile_tab_content.html", context)
+    return render(request, "blogApp/profile_page.html", context)
 
 
 @login_required(login_url='login')
@@ -458,16 +601,66 @@ def delete_message_view(request, pk):
 @login_required(login_url='login')
 def update_user_view(request):
     user = request.user
-    form = CustomUserUpdateForm(instance=user)
+    profile_form = ProfileSettingsForm(instance=user)
+    email_form = EmailSettingsForm(instance=user)
+    password_form = PasswordChangeForm(user)
+    active_section = request.POST.get("form_type", "profile") if request.method == "POST" else "profile"
 
-    if request.method == 'POST':
-        form = CustomUserUpdateForm(request.POST, request.FILES, instance=user)
-        if form.is_valid():
-            form.save()
-            return redirect('profile', pk=user.id)
+    if request.method == "POST":
+        if active_section == "profile":
+            profile_form = ProfileSettingsForm(
+                request.POST, request.FILES, instance=user
+            )
+            if profile_form.is_valid():
+                profile_form.save()
+                messages.success(request, "Profile updated.")
+                return redirect("update-user")
+        elif active_section == "account":
+            email_form = EmailSettingsForm(request.POST, instance=user)
+            if email_form.is_valid():
+                email_form.save()
+                messages.success(request, "Email address updated.")
+                return redirect("update-user")
+        elif active_section == "password":
+            password_form = PasswordChangeForm(user, request.POST)
+            if password_form.is_valid():
+                password_form.save()
+                update_session_auth_hash(request, user)
+                messages.success(request, "Password updated.")
+                return redirect("update-user")
+        else:
+            return HttpResponse("Unknown settings section.", status=400)
 
-    context = {'form':form}
-    return render(request, 'blogApp/update_user.html', context)
+    profile_completeness = _profile_completeness(user)
+    for field in password_form.fields.values():
+        field.widget.attrs.setdefault(
+            "class",
+            "input-field h-10 w-full rounded-xl bg-black/20 px-3 text-xs",
+        )
+    return render(
+        request,
+        "blogApp/update_user_page.html",
+        {
+            "profile_form": profile_form,
+            "email_form": email_form,
+            "password_form": password_form,
+            "active_section": active_section,
+            "profile_completeness": profile_completeness,
+            "profile_dasharray": f"{profile_completeness * 2.136:.2f}",
+            "default_avatar_url": static("media/images/avatar.svg"),
+        },
+    )
+
+
+def _profile_completeness(user):
+    complete = [
+        bool(user.fullname),
+        bool(user.bio),
+        bool(user.avatar and str(user.avatar) != "static/media/images/avatar.svg"),
+        bool(user.location),
+        bool(user.website),
+    ]
+    return round(sum(complete) * 100 / len(complete))
 
 
 def category_page_view(request):

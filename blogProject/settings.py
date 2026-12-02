@@ -52,6 +52,7 @@ INSTALLED_APPS = [
 
     'blogApp',
     'chat',
+    'django_cleanup.apps.CleanupConfig',
 ]
 
 

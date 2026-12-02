@@ -19,6 +19,7 @@ urlpatterns = [
     path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),
     path('register/', views.register_view, name='register'),
+    path('check-username/', views.username_status_view, name='check-username'),
     path('upvote-post/<int:pk>/', views.upvote_post_view, name='upvote-post'),
     path('update-user/', views.update_user_view, name='update-user'),
     path('downvote-post/<int:pk>/', views.downvote_post_view, name='downvote-post'),

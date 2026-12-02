@@ -3,8 +3,12 @@
   {% include "blogApp/partials/vote_buttons.html" %}
   <div class="min-w-0">
     <div class="flex items-center gap-2">
-      <img src="{{ post.created_by.avatar_url }}" alt="{{ post.created_by.display_name }}" class="h-7 w-7 rounded-full object-cover">
-      <a href="{% url 'profile' post.created_by.pk %}" class="text-[10px] font-medium text-slate-300">{{ post.created_by.display_name }}</a>
+    {% if post.created_by %}
+    <img src="{{ post.created_by.avatar_url }}" alt="{{ post.created_by.display_name }}" class="h-7 w-7 rounded-full object-cover">
+    <a href="{% url 'profile' post.created_by.pk %}" class="text-[10px] font-medium text-slate-300">{{ post.created_by.display_name }}</a>
+    {% else %}
+    <span class="text-[10px] font-medium text-slate-500">Former member</span>
+    {% endif %}
       <span class="text-[9px] text-slate-600">{{ post.created|short_timesince }}</span>
       <span class="text-[9px] text-slate-600">{{ post.read_time }} min read</span>
     </div>

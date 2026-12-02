@@ -1,0 +1,158 @@
+{% extends "blogApp/base.html" %}
+
+{% block title %}{% if auth_mode == "register" %}Sign up{% else %}Log in{% endif %} — DevBlog{% endblock %}
+{% block main_class %}relative mx-auto min-h-screen max-w-none px-0 pb-8 pt-0{% endblock %}
+
+{% block navbar %}
+  <header class="relative z-20 mx-auto flex max-w-[1400px] items-center justify-between px-5 py-5 sm:px-8">
+    <a href="{% url 'home' %}" class="flex items-center gap-2.5" aria-label="DevBlog home">
+      <span class="grid h-8 w-8 place-items-center rounded-[10px] bg-gradient-to-br from-indigo-400 via-indigo-600 to-blue-500"><i data-lucide="boxes" class="h-4 w-4"></i></span>
+      <span class="text-base font-bold tracking-[-.04em]">Dev<span class="text-indigo-300">Blog</span></span>
+    </a>
+    <a href="{% url 'home' %}" class="group flex items-center gap-2 text-[10px] text-slate-400 transition hover:text-white">
+      <i data-lucide="arrow-left" class="h-3.5 w-3.5 transition group-hover:-translate-x-1"></i>Back to home
+    </a>
+  </header>
+{% endblock %}
+
+{% block content %}
+  <div class="mx-5 mb-3 flex items-center gap-3 rounded-xl border border-indigo-300/10 bg-indigo-400/[.04] px-3 py-2.5 md:hidden">
+    <span class="grid h-8 w-8 place-items-center rounded-lg bg-indigo-400/10 text-indigo-300"><i data-lucide="sparkles" class="h-4 w-4"></i></span>
+    <p class="text-[10px] text-slate-400">A thoughtful place for ideas, learning, and community.</p>
+  </div>
+
+  <div class="mx-auto grid min-h-[calc(100dvh-120px)] max-w-[1400px] grid-cols-1 items-center gap-10 px-5 pb-8 md:grid-cols-2 md:px-8 lg:gap-16">
+    <section class="mesh relative hidden min-h-[640px] flex-col justify-between overflow-hidden rounded-[32px] border border-white/[.08] p-8 md:flex lg:p-12">
+      <span class="absolute -left-20 top-16 h-64 w-64 animate-float rounded-full bg-indigo-500/20 blur-[100px]"></span>
+      <span class="absolute right-0 top-1/3 h-64 w-64 animate-float rounded-full bg-violet-500/20 blur-[100px]" style="animation-delay:-3s"></span>
+      <div class="relative">
+        <span class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[.04] px-3 py-1.5 text-[9px] text-indigo-100"><i data-lucide="sparkles" class="h-3 w-3"></i>Built for curious minds</span>
+        <h1 class="mt-7 max-w-lg bg-gradient-to-br from-white via-indigo-100 to-blue-300 bg-clip-text text-4xl font-bold leading-[1.13] tracking-[-.06em] text-transparent lg:text-5xl">
+          {% if auth_mode == "register" %}Join a community of curious minds.{% else %}Welcome back to the conversation.{% endif %}
+        </h1>
+        <p class="mt-4 max-w-md text-xs leading-6 text-slate-400">A welcoming corner of the internet to share what you’re learning, find your people, and make ideas better together.</p>
+      </div>
+
+      <div class="relative mt-8 grid gap-6 lg:grid-cols-[1fr_.9fr] lg:items-center">
+        <div class="glass min-h-[190px] rounded-2xl p-4">
+          {% if featured_post %}
+            <div class="flex items-center gap-2 text-[9px] text-slate-500">
+              {% if featured_post.category %}<span class="rounded bg-indigo-400/10 px-2 py-1 text-indigo-300">{{ featured_post.category.name }}</span>{% endif %}
+              <span>{{ featured_post.read_time }} min read</span>
+            </div>
+            <a href="{% url 'post' featured_post.pk %}" class="mt-3 block text-sm font-semibold leading-5 text-slate-100 hover:text-indigo-200">{{ featured_post.title }}</a>
+            <p class="mt-2 line-clamp-3 text-[10px] leading-5 text-slate-400">{{ featured_post.excerpt }}</p>
+            {% if featured_post.created_by %}<p class="mt-3 text-[9px] text-slate-500">Shared by {{ featured_post.created_by.display_name }}</p>{% endif %}
+          {% else %}
+            <div class="grid h-full min-h-40 place-items-center text-center">
+              <p class="max-w-xs text-xs leading-5 text-slate-400">Be among the first to share an idea with the community.</p>
+            </div>
+          {% endif %}
+        </div>
+        <div class="space-y-3">
+          <div class="glass rounded-2xl p-3.5">
+            <div class="flex items-center gap-2">
+              <span class="grid h-8 w-8 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300"><i data-lucide="users-round" class="h-4 w-4"></i></span>
+              <div><p class="text-sm font-bold">{{ member_count }}</p><p class="text-[9px] text-slate-500">community members</p></div>
+            </div>
+          </div>
+          <div class="glass rounded-2xl p-3.5">
+            <p class="text-[9px] text-slate-500">A community that keeps growing</p>
+            <div class="mt-3 flex -space-x-2">
+              {% for member in recent_members %}
+                <a href="{% url 'profile' member.pk %}" aria-label="{{ member.display_name }}’s profile"><img class="h-7 w-7 rounded-full border-2 border-[#151523] object-cover" src="{{ member.avatar_url }}" alt=""></a>
+              {% empty %}
+                <span class="text-[9px] text-slate-500">New voices are welcome.</span>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="relative mt-8 border-t border-white/[.08] pt-5">
+        <div class="flex items-center justify-between text-[9px] text-slate-500">
+          <span><b class="text-white">{{ post_count }}</b> posts shared</span>
+          <span><b class="text-white">{{ member_count }}</b> members</span>
+          <span><b class="text-white">{{ category_count }}</b> categories</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="flex w-full justify-center py-3">
+      <div class="w-full max-w-md">
+        <div class="glass relative overflow-hidden rounded-3xl p-5 sm:p-7">
+          <div class="absolute -right-12 -top-16 h-48 w-48 rounded-full bg-indigo-500/10 blur-[75px]"></div>
+          <div class="relative">
+            <div class="mb-6 flex items-center justify-between">
+              <div class="flex rounded-xl border border-white/[.07] bg-black/20 p-1">
+                <a href="{% url 'login' %}" class="w-[88px] rounded-lg py-2 text-center text-[10px] font-medium {% if auth_mode == 'login' %}bg-indigo-500/30 text-white{% else %}text-slate-500{% endif %}" hx-boost="false" {% if auth_mode == "login" %}aria-current="page"{% endif %}>Log in</a>
+                <a href="{% url 'register' %}" class="w-[88px] rounded-lg py-2 text-center text-[10px] font-medium {% if auth_mode == 'register' %}bg-indigo-500/30 text-white{% else %}text-slate-500{% endif %}" hx-boost="false" {% if auth_mode == "register" %}aria-current="page"{% endif %}>Sign up</a>
+              </div>
+              <span class="text-[9px] text-slate-600">Secure account access</span>
+            </div>
+            <h2 class="text-xl font-bold tracking-[-.04em]">{% if auth_mode == "register" %}Create your account{% else %}Log in to your account{% endif %}</h2>
+            <p class="mt-1.5 text-[10px] text-slate-500">{% if auth_mode == "register" %}Join a community built around curiosity and good conversation.{% else %}Welcome back. Pick up where you left off.{% endif %}</p>
+
+            {% if auth_mode == "login" %}
+              <form method="post" action="{% url 'login' %}" class="mt-5 space-y-3.5">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ next_url }}">
+                {% if form.non_field_errors %}<div class="rounded-xl border border-rose-400/20 bg-rose-400/[.06] px-3 py-2.5 text-[10px] text-rose-200" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+                <label class="field-wrap block">
+                  <span class="mb-1.5 block text-[10px] font-medium text-slate-300">Email address</span>
+                  <span class="relative block"><i data-lucide="mail" class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"></i><input id="login-email" name="email" type="email" autocomplete="email" required autofocus value="{{ form.email.value|default_if_none:'' }}" placeholder="you@example.com" class="input-field h-11 w-full rounded-xl bg-black/20 pl-10 pr-3 text-xs outline-none placeholder:text-slate-600"></span>
+                  {% if form.email.errors %}<span class="mt-1.5 block text-[9px] text-rose-300" role="alert">{{ form.email.errors }}</span>{% endif %}
+                </label>
+                <label class="field-wrap block" x-data="{ visible: false }">
+                  <span class="mb-1.5 block text-[10px] font-medium text-slate-300">Password</span>
+                  <span class="relative block"><i data-lucide="lock-keyhole" class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"></i><input id="login-password" name="password" :type="visible ? 'text' : 'password'" autocomplete="current-password" required placeholder="Enter your password" class="input-field h-11 w-full rounded-xl bg-black/20 pl-10 pr-11 text-xs outline-none placeholder:text-slate-600"><button type="button" @click="visible=!visible" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white" :aria-label="visible ? 'Hide password' : 'Show password'"><i :data-lucide="visible ? 'eye-off' : 'eye'" class="h-4 w-4"></i></button></span>
+                  {% if form.password.errors %}<span class="mt-1.5 block text-[9px] text-rose-300" role="alert">{{ form.password.errors }}</span>{% endif %}
+                </label>
+                <button type="submit" class="btn-sheen flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 text-xs font-semibold shadow-lg shadow-indigo-500/15"><i data-lucide="log-in" class="h-4 w-4"></i>Log in</button>
+                <p class="pt-1 text-center text-[10px] text-slate-500">New to DevBlog? <a href="{% url 'register' %}" hx-boost="false" class="font-medium text-indigo-300 hover:text-white">Create an account</a></p>
+              </form>
+            {% else %}
+              <form method="post" action="{% url 'register' %}" class="mt-5 space-y-3">
+                {% csrf_token %}
+                {% if form.non_field_errors %}<div class="rounded-xl border border-rose-400/20 bg-rose-400/[.06] px-3 py-2.5 text-[10px] text-rose-200" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+                <label class="field-wrap block">
+                  <span class="mb-1 block text-[10px] font-medium text-slate-300">Full name</span>
+                  <input name="fullname" autocomplete="name" required maxlength="40" value="{{ form.fullname.value|default_if_none:'' }}" class="input-field h-10 w-full rounded-xl bg-black/20 px-3 text-xs outline-none">
+                  {% if form.fullname.errors %}<span class="mt-1 block text-[9px] text-rose-300" role="alert">{{ form.fullname.errors }}</span>{% endif %}
+                </label>
+                <label class="field-wrap block">
+                  <span class="mb-1 block text-[10px] font-medium text-slate-300">Username</span>
+                  <span class="relative block"><i data-lucide="user-round" class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"></i><input id="reg-username" name="username" autocomplete="username" required minlength="3" maxlength="40" value="{{ form.username.value|default_if_none:'' }}" hx-get="{% url 'check-username' %}" hx-trigger="keyup changed delay:400ms" hx-target="#username-status" placeholder="Choose a username" class="input-field h-10 w-full rounded-xl bg-black/20 pl-10 pr-28 text-xs outline-none placeholder:text-slate-600"><span id="username-status" class="absolute right-3 top-1/2 -translate-y-1/2 text-[9px]"></span></span>
+                  {% if form.username.errors %}<span class="mt-1 block text-[9px] text-rose-300" role="alert">{{ form.username.errors }}</span>{% endif %}
+                </label>
+                <label class="field-wrap block">
+                  <span class="mb-1 block text-[10px] font-medium text-slate-300">Email address</span>
+                  <span class="relative block"><i data-lucide="mail" class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"></i><input name="email" type="email" autocomplete="email" required value="{{ form.email.value|default_if_none:'' }}" placeholder="you@example.com" class="input-field h-10 w-full rounded-xl bg-black/20 pl-10 pr-3 text-xs outline-none placeholder:text-slate-600"></span>
+                  {% if form.email.errors %}<span class="mt-1 block text-[9px] text-rose-300" role="alert">{{ form.email.errors }}</span>{% endif %}
+                </label>
+                <label class="field-wrap block" x-data="{ visible: false }">
+                  <span class="mb-1 block text-[10px] font-medium text-slate-300">Password</span>
+                  <span class="relative block"><i data-lucide="lock-keyhole" class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"></i><input name="password1" :type="visible ? 'text' : 'password'" autocomplete="new-password" required class="input-field h-10 w-full rounded-xl bg-black/20 pl-10 pr-11 text-xs outline-none"><button type="button" @click="visible=!visible" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white" :aria-label="visible ? 'Hide password' : 'Show password'"><i :data-lucide="visible ? 'eye-off' : 'eye'" class="h-4 w-4"></i></button></span>
+                  <span class="mt-1 block text-[8px] leading-4 text-slate-600">Use at least 8 characters and avoid common passwords.</span>
+                  {% if form.password1.errors %}<span class="mt-1 block text-[9px] text-rose-300" role="alert">{{ form.password1.errors }}</span>{% endif %}
+                </label>
+                <label class="field-wrap block" x-data="{ visible: false }">
+                  <span class="mb-1 block text-[10px] font-medium text-slate-300">Confirm password</span>
+                  <span class="relative block"><i data-lucide="shield-check" class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"></i><input name="password2" :type="visible ? 'text' : 'password'" autocomplete="new-password" required class="input-field h-10 w-full rounded-xl bg-black/20 pl-10 pr-11 text-xs outline-none"><button type="button" @click="visible=!visible" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white" :aria-label="visible ? 'Hide password' : 'Show password'"><i :data-lucide="visible ? 'eye-off' : 'eye'" class="h-4 w-4"></i></button></span>
+                  {% if form.password2.errors %}<span class="mt-1 block text-[9px] text-rose-300" role="alert">{{ form.password2.errors }}</span>{% endif %}
+                </label>
+                <button type="submit" class="btn-sheen flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 text-xs font-semibold shadow-lg shadow-indigo-500/15"><i data-lucide="user-round-plus" class="h-4 w-4"></i>Create account</button>
+                <p class="pt-1 text-center text-[10px] text-slate-500">Already have an account? <a href="{% url 'login' %}" hx-boost="false" class="font-medium text-indigo-300 hover:text-white">Log in</a></p>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+{% endblock %}
+
+{% block footer %}
+  <footer class="mx-auto flex max-w-[1400px] items-center justify-between px-5 pb-5 text-[9px] text-slate-600 sm:px-8">
+    <span>© {% now "Y" %} DevBlog</span><span>A place for ideas worth sharing.</span>
+  </footer>
+{% endblock %}

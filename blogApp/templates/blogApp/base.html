@@ -130,14 +130,18 @@
   <div id="global-loading" class="fixed left-0 right-0 top-0 z-[101] h-[2px] origin-left scale-x-0 bg-gradient-to-r from-indigo-300 to-blue-300 transition-transform duration-300"></div>
 
   {% include "blogApp/partials/scroll_helpers.html" %}
-  {% include "blogApp/partials/navbar.html" %}
+  {% block navbar %}
+    {% include "blogApp/partials/navbar.html" %}
+  {% endblock %}
   {% include "blogApp/partials/search_modal.html" %}
 
-  <main id="main-content" class="mx-auto min-h-[55vh] max-w-6xl px-5 pb-16 pt-8 animate-[fade-up_.45s_ease-out]">
+  <main id="main-content" class="{% block main_class %}mx-auto min-h-[55vh] max-w-6xl px-5 pb-16 pt-8 animate-[fade-up_.45s_ease-out]{% endblock %}">
     {% block content %}{% endblock %}
   </main>
 
-  {% include "blogApp/partials/footer.html" %}
+  {% block footer %}
+    {% include "blogApp/partials/footer.html" %}
+  {% endblock %}
   {% include "blogApp/partials/toasts.html" %}
   {% include "blogApp/partials/confirm_modal.html" %}
 
