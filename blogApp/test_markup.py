@@ -55,6 +55,17 @@ class MarkdownRenderingTests(SimpleTestCase):
         )
         self.assertIsNone(_attribute_filter("code", "class", "unwanted"))
 
+    def test_code_copy_controls_are_added_after_markdown_sanitization(self):
+        rendered, _ = render_markdown_document(
+            "```python\nprint('safe')\n```",
+            code_tools=True,
+        )
+
+        self.assertIn('class="code-block not-prose"', rendered)
+        self.assertIn("Copy code", rendered)
+        self.assertIn('class="language-python"', rendered)
+        self.assertNotIn("<script", rendered.lower())
+
     def test_excerpt_uses_rendered_text_and_preserves_existing_length(self):
         excerpt = excerpt_from("**short**\n\nsecond paragraph")
 

@@ -4,7 +4,7 @@
 {% block title %}{{ post.title }} — DevBlog{% endblock %}
 
 {% block content %}
-<div class="relative" data-post-title="{{ post.title }}" x-data="{activeHeading:'',share(){if(!navigator.clipboard){window.toast.error('Clipboard access unavailable');return}navigator.clipboard.writeText(window.location.href).then(()=>window.toast.success('Link copied')).catch(()=>window.toast.error('Unable to copy link'))},confirmDelete(){this.$store.confirm.open({title:'Delete this post?',message:'This action can’t be undone. The post and its discussion will be permanently removed.',confirmText:'Delete post',danger:true,phrase:this.$el.dataset.postTitle,formAction:'{% url 'delete-post' post.pk %}'})}">
+<div class="relative" data-post-title="{{ post.title }}" data-delete-url="{% url 'delete-post' post.pk %}" x-data="postDetail()">
   <div class="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
     <div class="absolute -left-40 top-40 h-96 w-96 animate-float rounded-full bg-indigo-600/10 blur-[130px]"></div>
     <div class="absolute -right-40 top-[36rem] h-96 w-96 animate-float rounded-full bg-blue-500/10 blur-[140px]" style="animation-delay:-4s"></div>
@@ -216,4 +216,33 @@
     </div>
   </section>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+window.postDetail = function() {
+  return {
+    activeHeading: '',
+    share() {
+      if (!navigator.clipboard) {
+        window.toast.error('Clipboard access unavailable');
+        return;
+      }
+      navigator.clipboard.writeText(window.location.href)
+        .then(() => window.toast.success('Link copied'))
+        .catch(() => window.toast.error('Unable to copy link'));
+    },
+    confirmDelete() {
+      this.$store.confirm.open({
+        title: 'Delete this post?',
+        message: 'This action can’t be undone. The post and its discussion will be permanently removed.',
+        confirmText: 'Delete post',
+        danger: true,
+        phrase: this.$el.dataset.postTitle,
+        formAction: this.$el.dataset.deleteUrl
+      });
+    }
+  };
+};
+</script>
 {% endblock %}
