@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse, JsonResponse
-from django.db.models import Q, Count, Exists, OuterRef
+from django.db.models import F, Q, Count, Exists, OuterRef
 from django.db.models.functions import TruncDate
 from django.core.paginator import Paginator
 from django.utils import timezone
@@ -14,7 +14,8 @@ from django.contrib import messages
 from django.conf import settings
 from .models import Post, Category, Message, User
 from chat.models import PrivateMessage
-from .forms import PostForm, CustomUserCreationForm, CustomUserUpdateForm
+from .forms import CommentForm, PostForm, CustomUserCreationForm, CustomUserUpdateForm
+from .markup import render_markdown_document
 from django.views.decorators.http import require_POST
 from .queries import posts_for_cards
 from .activity import build_activity_feed
@@ -148,20 +149,111 @@ def home_view(request):
 
 
 def post_view(request, pk):
-    post = get_object_or_404(Post, id=pk)
-    post_messages = post.message_set.all()
-    participants = post.participants.all()
+    post = get_object_or_404(
+        Post.objects.select_related("category", "created_by"),
+        pk=pk,
+    )
     if request.method == 'POST':
-        message = Message.objects.create(
-            user = request.user,
-            post = post,
-            body = request.POST.get('body'),
-        )
-        post.participants.add(request.user)
-        return redirect('post', pk=post.id)
+        if not request.user.is_authenticated:
+            if request.htmx:
+                return htmx_redirect(
+                    reverse("login") + "?" + urlencode({"next": request.get_full_path()})
+                )
+            return redirect("login")
 
-    context = {'post':post, 'post_messages':post_messages, 'participants':participants}
-    return render(request, 'blogApp/post.html', context)
+        comment_form = CommentForm(request.POST)
+        if comment_form.is_valid():
+            message = comment_form.save(commit=False)
+            message.user = request.user
+            message.post = post
+            message.save()
+            post.participants.add(request.user)
+            if request.htmx and not request.htmx.boosted:
+                post = posts_for_cards(request).get(pk=post.pk)
+                response = render_htmx(
+                    request,
+                    "blogApp/pages/post_detail.html",
+                    "blogApp/partials/post_detail_comment_response.html",
+                    {"post": post, "message": message},
+                )
+                return htmx_toast(response, "Comment posted")
+            messages.success(request, "Comment posted")
+            return redirect("post", pk=post.pk)
+
+        if request.htmx and not request.htmx.boosted:
+            response = render_htmx(
+                request,
+                "blogApp/pages/post_detail.html",
+                "blogApp/partials/post_detail_comment_form.html",
+                {"post": post, "comment_form": comment_form},
+            )
+            response["HX-Retarget"] = "#comment-form-container"
+            response["HX-Reswap"] = "outerHTML"
+            return response
+    elif request.method == "GET":
+        if not request.htmx or request.htmx.boosted:
+            Post.objects.filter(pk=post.pk).update(views=F("views") + 1)
+
+    post = posts_for_cards(request).get(pk=post.pk)
+    comment_sort = request.GET.get("sort", "top")
+    if comment_sort not in {"top", "newest", "oldest"}:
+        comment_sort = "top"
+    comments = Message.objects.filter(post=post).select_related("user")
+    if comment_sort == "oldest":
+        comments = comments.order_by("created", "pk")
+    else:
+        comments = comments.order_by("-created", "-pk")
+    comments_page = Paginator(comments, 6).get_page(request.GET.get("page", 1))
+    if request.htmx and not request.htmx.boosted:
+        partial = (
+            "blogApp/partials/post_detail_comment_page.html"
+            if "page" in request.GET
+            else "blogApp/partials/post_detail_comments.html"
+        )
+        return render_htmx(
+            request,
+            "blogApp/pages/post_detail.html",
+            partial,
+            {
+                "post": post,
+                "comments_page": comments_page,
+                "comment_sort": comment_sort,
+                "comment_form": CommentForm(),
+            },
+        )
+
+    rendered_body, toc = render_markdown_document(post.description, code_tools=True)
+    author_post_count = (
+        Post.objects.filter(created_by=post.created_by).count()
+        if post.created_by_id else 0
+    )
+    related_posts = (
+        posts_for_cards(request)
+        .filter(category_id=post.category_id)
+        .exclude(pk=post.pk)
+        .order_by("-created")[:3]
+        if post.category_id else Post.objects.none()
+    )
+    context = {
+        "post": post,
+        "comments_page": comments_page,
+        "comment_sort": comment_sort,
+        "comment_form": CommentForm(),
+        "rendered_body": rendered_body,
+        "toc": toc,
+        "author_post_count": author_post_count,
+        "related_posts": related_posts,
+    }
+    if request.method == "POST":
+        context["comment_form"] = comment_form
+        if not comment_form.is_valid():
+            return render(request, "blogApp/pages/post_detail.html", context, status=400)
+    return render_htmx(
+        request,
+        "blogApp/pages/post_detail.html",
+        "blogApp/partials/post_detail_comments.html",
+        context,
+    )
 
 
 def profile_view(request, pk):
@@ -242,8 +334,21 @@ def update_message_view(request, pk):
     participants = post.participants.all()  
 
     if request.method == 'POST':
-        message.body = request.POST.get('body')
-        message.save()
+        form = CommentForm(request.POST, instance=message)
+        if not form.is_valid():
+            return HttpResponse(
+                "Comment text is required and must be 2,000 characters or fewer.",
+                status=400,
+            )
+        message = form.save()
+        if request.htmx and not request.htmx.boosted:
+            response = render_htmx(
+                request,
+                "blogApp/pages/post_detail.html",
+                "blogApp/partials/post_detail_comment.html",
+                {"post": post, "message": message},
+            )
+            return htmx_toast(response, "Comment updated")
         return redirect('post', pk=post.id)
 
     
@@ -262,8 +367,18 @@ def delete_message_view(request, pk):
     if request.user != message.user:
         return HttpResponse('You are not allowed')
     if request.method == 'POST':
+        post_id = message.post_id
         message.delete()
-        return redirect('home')
+        if request.htmx and not request.htmx.boosted:
+            post = posts_for_cards(request).get(pk=post_id)
+            response = render_htmx(
+                request,
+                "blogApp/pages/post_detail.html",
+                "blogApp/partials/post_detail_comment_counts.html",
+                {"post": post},
+            )
+            return htmx_toast(response, "Comment deleted")
+        return redirect('post', pk=post_id)
     return render(request, 'blogApp/delete.html', {'obj':message})
 
 
@@ -450,7 +565,13 @@ def upvote_post_view(request, pk):
             post.upvotes.add(request.user)
     if request.htmx:
         post = posts_for_cards(request).get(pk=post.pk)
-        return render(request, "blogApp/partials/vote_buttons.html", {"post":post})
+        layout = request.POST.get("layout", "card")
+        if layout not in {"card", "detail-rail", "detail-mobile"}:
+            layout = "card"
+        return render(request, "blogApp/partials/vote_buttons.html", {
+            "post": post,
+            "vote_layout": layout,
+        })
     return redirect("post", pk=post.id)
 
 
@@ -469,7 +590,13 @@ def downvote_post_view(request, pk):
             post.downvotes.add(request.user)
     if request.htmx:
         post = posts_for_cards(request).get(pk=post.pk)
-        return render(request, "blogApp/partials/vote_buttons.html", {"post":post})
+        layout = request.POST.get("layout", "card")
+        if layout not in {"card", "detail-rail", "detail-mobile"}:
+            layout = "card"
+        return render(request, "blogApp/partials/vote_buttons.html", {
+            "post": post,
+            "vote_layout": layout,
+        })
     return redirect("post", pk=post.id)
 
 
@@ -488,7 +615,13 @@ def toggle_bookmark_view(request, pk):
         post.bookmarks.add(request.user)
         message = "Bookmarked"
     post = posts_for_cards(request).get(pk=post.pk)
-    response = render(request, "blogApp/partials/bookmark_button.html", {"post":post})
+    layout = request.POST.get("layout", "card")
+    if layout not in {"card", "detail"}:
+        layout = "card"
+    response = render(request, "blogApp/partials/bookmark_button.html", {
+        "post": post,
+        "bookmark_layout": layout,
+    })
     return htmx_toast(response, message)
 
 

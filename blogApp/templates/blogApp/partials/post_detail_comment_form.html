@@ -1,0 +1,19 @@
+<div id="comment-form-container" class="glass mt-5 rounded-2xl p-4 sm:p-5">
+  <form method="post" action="{% url 'post' post.pk %}" hx-post="{% url 'post' post.pk %}" hx-target="#comment-list" hx-swap="afterbegin" hx-indicator="#comment-spinner" hx-on::after-request="if(event.detail.successful){this.reset();this.querySelector('textarea').dispatchEvent(new Event('input',{bubbles:true}))}" x-data="{body:$el.querySelector('textarea').value,resize(event){event.target.style.height='auto';event.target.style.height=event.target.scrollHeight+'px'}}">
+    {% csrf_token %}
+    <div class="flex gap-3">
+      <img src="{{ request.user.avatar_url }}" alt="{{ request.user.display_name }}" class="h-9 w-9 rounded-full object-cover">
+      <div class="min-w-0 flex-1">
+        <label for="comment-body" class="sr-only">Write a comment</label>
+        <textarea id="comment-body" name="body" rows="2" maxlength="2000" required x-model="body" @input="resize($event)" placeholder="Share a thoughtful response..." class="min-h-[62px] w-full resize-none rounded-xl border border-white/[.07] bg-black/20 px-3.5 py-3 text-xs leading-5 text-slate-200 outline-none placeholder:text-slate-600 focus:border-indigo-400/40 focus:shadow-[0_0_25px_rgba(99,102,241,.08)]">{{ comment_form.body.value|default_if_none:"" }}</textarea>
+        {% for error in comment_form.body.errors %}<p class="mt-2 text-[10px] text-rose-300" role="alert">{{ error }}</p>{% endfor %}
+        <div class="mt-3 flex items-center justify-between">
+          <span class="text-[10px] text-slate-600"><span x-text="body.length">0</span> / 2,000</span>
+          <button type="submit" class="btn-sheen flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-4 py-2.5 text-[11px] font-semibold text-white transition active:scale-[.97]">
+            <span>Post comment</span><span id="comment-spinner" class="htmx-indicator"><i data-lucide="loader-circle" class="h-3.5 w-3.5 animate-spin"></i></span><i data-lucide="arrow-up" class="h-3.5 w-3.5"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>

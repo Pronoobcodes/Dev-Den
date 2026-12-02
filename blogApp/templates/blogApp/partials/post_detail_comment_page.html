@@ -1,0 +1,10 @@
+{% for message in comments_page.object_list %}
+  {% include "blogApp/partials/post_detail_comment.html" with message=message %}
+{% empty %}
+  <p class="py-8 text-center text-xs text-slate-500">No comments yet. Be the first to share your thoughts.</p>
+{% endfor %}
+{% if comments_page.has_next %}
+<button type="button" hx-get="{% url 'post' post.pk %}?page={{ comments_page.next_page_number }}&amp;sort={{ comment_sort }}" hx-target="#comment-list" hx-swap="beforeend" hx-on::after-request="if(event.detail.successful)$el.remove()" class="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-white/[.09] py-3 text-xs font-medium text-slate-400 transition hover:border-indigo-400/30 hover:text-white">
+  <i data-lucide="chevron-down" class="h-3.5 w-3.5"></i>Load more comments
+</button>
+{% endif %}

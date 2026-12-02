@@ -1,5 +1,6 @@
+from django import forms
 from django.forms import ModelForm
-from .models import Post, User
+from .models import Message, Post, User
 from django.contrib.auth.forms import UserCreationForm
 
 
@@ -18,3 +19,15 @@ class PostForm(ModelForm):
     class Meta:
         model = Post
         fields = ['title', 'description']
+
+
+class CommentForm(ModelForm):
+    body = forms.CharField(
+        max_length=2000,
+        strip=True,
+        widget=forms.Textarea(attrs={"rows": 2, "maxlength": 2000}),
+    )
+
+    class Meta:
+        model = Message
+        fields = ["body"]

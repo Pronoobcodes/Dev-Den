@@ -32,6 +32,29 @@ _BLOCK_END_TAGS = re.compile(
     re.IGNORECASE,
 )
 _LANGUAGE_CLASS = re.compile(r"language-[A-Za-z0-9_+-]{1,48}\Z")
+_CODE_BLOCK = re.compile(r"<pre>(.*?)</pre>", re.DOTALL)
+
+
+def _add_code_copy_controls(markup):
+    def replace(match):
+        return (
+            '<div class="code-block not-prose" x-data="{copied:false}">'
+            '<div class="code-toolbar">'
+            '<span>Code</span>'
+            '<button type="button" '
+            '@click="if(!navigator.clipboard){window.toast.error(\'Clipboard access unavailable\');return}'
+            'navigator.clipboard.writeText($el.closest(\'.code-block\').querySelector(\'pre code\').innerText)'
+            '.then(()=>{copied=true;setTimeout(()=>copied=false,1500)})'
+            '.catch(()=>window.toast.error(\'Unable to copy code\'))">'
+            '<i data-lucide="copy" class="h-3 w-3"></i>'
+            '<span x-text="copied?\'Copied\':\'Copy code\'">Copy code</span>'
+            "</button></div>"
+            '<div class="code-body">'
+            f"{match.group(0)}"
+            "</div></div>"
+        )
+
+    return _CODE_BLOCK.sub(replace, markup)
 
 
 def _is_safe_link(value):
@@ -94,7 +117,7 @@ def _flatten_toc(tokens, level=1):
     return headings
 
 
-def _render_source(source, with_toc=False):
+def _render_source(source, with_toc=False, code_tools=False):
     parser = markdown.Markdown(extensions=["extra", "toc"] if with_toc else ["extra"])
     rendered = parser.convert(html.escape(source or ""))
     sanitized = nh3.clean(
@@ -107,6 +130,8 @@ def _render_source(source, with_toc=False):
         url_schemes={"http", "https", "mailto"},
     )
     toc = _flatten_toc(parser.toc_tokens) if with_toc else []
+    if code_tools:
+        sanitized = _add_code_copy_controls(sanitized)
     return mark_safe(sanitized), toc
 
 
@@ -115,8 +140,8 @@ def render_markdown(source):
     return rendered
 
 
-def render_markdown_document(source):
-    return _render_source(source, with_toc=True)
+def render_markdown_document(source, *, code_tools=False):
+    return _render_source(source, with_toc=True, code_tools=code_tools)
 
 
 def excerpt_from(source, n=200):
