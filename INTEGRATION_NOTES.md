@@ -673,7 +673,7 @@ The virtual environment is not activated or does not have the required packages 
 - `manage.py check`: passed.
 - `makemigrations --check --dry-run`: no changes detected.
 - `showmigrations blogApp`: all migrations through `0011_set_category_defaults` applied.
-- `manage.py test`: 32 tests passed; 4 skipped.
+- `manage.py test`: 32 tests ran; 4 skipped and the remaining tests passed.
 - `collectstatic --noinput --dry-run`: passed; 5 files would be copied and 155 are unchanged. No real collection was run.
 - Browser: `/_ui-kit/` returned HTTP 200; toast and confirmation controls worked; the search form submitted Enter to `/?q=testsearch`.
 - The formatted V0 base matched its source: 216 tags across 31 tag types, element attributes, class strings, text, and 11 inline script/style blocks (whitespace-normalized) matched.

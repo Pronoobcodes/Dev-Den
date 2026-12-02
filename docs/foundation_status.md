@@ -103,7 +103,7 @@
 
 ## Phase 4-6 Completion Update (2026-12-02)
 - Phase 4: Created the V0-derived base template, completed the shared partials, restored shared CSS/JS behavior, and verified the DEBUG-only UI kit route.
-- Phase 5: Added foundation coverage, including logout POST-only markup and the native home search form; 32 tests pass with 4 skipped.
+- Phase 5: Added foundation coverage, including logout POST-only markup and the native home search form; 32 tests ran, 4 skipped, and the remaining tests passed.
 - Phase 6: Updated `INTEGRATION_NOTES.md` with completed work, verification, and the remaining migration/housekeeping notes.
 - V0 source fidelity check passed for tag counts, per-element attributes, class strings, non-inline text, and whitespace-normalized inline scripts/styles. No V0 style declarations were missing from `app.css`.
 - `docs/foundation_spec.md` was not present; this completion follows the supplied task checklist and this status file.
