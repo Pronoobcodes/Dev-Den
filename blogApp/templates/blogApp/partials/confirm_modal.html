@@ -5,23 +5,21 @@
     </span>
     <h2 id="confirm-title" class="mt-4 text-base font-semibold" x-text="$store.confirm.options.title">Are you sure?</h2>
     <p class="mt-2 text-xs leading-5 text-slate-400" x-text="$store.confirm.options.message">This action cannot be undone.</p>
-
     <label x-show="$store.confirm.options.phrase" class="mt-4 block text-[9px] text-slate-400">
       Type <b class="text-white" x-text="$store.confirm.options.phrase"></b> to continue
       <input x-model="$store.confirm.typed" class="input-field mt-2 h-10 w-full rounded-xl px-3 text-xs" placeholder="Type the confirmation phrase">
     </label>
-
     <div class="mt-6 flex justify-end gap-2">
       <button @click="$store.confirm.close()" class="btn-ghost rounded-xl px-3.5 py-2.5 text-[10px]">Cancel</button>
-      <form :method="$store.confirm.options.method || 'post'" :action="$store.confirm.options.formAction || '#'" hx-boost="false">
+      <form method="post" :action="$store.confirm.options.formAction||'#'" hx-boost="false">
         {% csrf_token %}
         <button
           @click.prevent="if(!$store.confirm.options.phrase||$store.confirm.typed===$store.confirm.options.phrase){if($store.confirm.options.onConfirm)$store.confirm.options.onConfirm();else if($store.confirm.options.formAction)$el.closest('form').submit();$store.confirm.close()}"
-          :disabled="$store.confirm.options.phrase&&$store.confirm.typed!==$store.confirm.options.phrase"
-          class="rounded-xl px-3.5 py-2.5 text-[10px] font-semibold"
-          :class="$store.confirm.options.danger?'bg-rose-500 text-white':'bg-indigo-500 text-white'"
-          x-text="$store.confirm.options.confirmText || 'Confirm'"
-        ></button>
+          :disabled="!!($store.confirm.options.phrase&&$store.confirm.typed!==$store.confirm.options.phrase)"
+          class="rounded-xl px-3.5 py-2.5 text-[10px] font-semibold disabled:opacity-40"
+          :class="$store.confirm.options.danger?'btn-danger':'btn-primary'"
+          x-text="$store.confirm.options.confirmText||'Confirm'"
+        >Confirm</button>
       </form>
     </div>
   </div>

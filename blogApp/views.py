@@ -306,4 +306,4 @@ def inbox(request):
 # TEMPORARY: UI kit for foundation testing (remove in cleanup phase)
 def ui_kit_view(request):
     """TEMPORARY: UI kit page for testing foundation components."""
-    return render(request, 'blogApp/_uikit.html')
+    return render(request, 'blogApp/_uikit.html', {'category_colors': Category.COLOR_CHOICES})

@@ -1,4 +1,5 @@
 {% extends "blogApp/base.html" %}
+{% load blog_extras %}
 
 {% block title %}UI Kit — DevBlog{% endblock %}
 
@@ -56,9 +57,9 @@
   <section class="mb-12">
     <h2 class="mb-4 text-sm font-semibold text-slate-200">Category Colors</h2>
     <div class="flex flex-wrap gap-3">
-      {% for color_name in 'blue,violet,emerald,amber,rose,cyan,pink,orange,teal,lime'|split:',' %}
+      {% for color_name, color_label in category_colors %}
         <span class="tag-pill {{ color_name|category_classes:'pill' }}">
-          {{ color_name|title }}
+          {{ color_label }}
         </span>
       {% endfor %}
     </div>
@@ -136,16 +137,5 @@
     {% endif %}
   </section>
 
-  <!-- Check for DJANGO comments -->
-  <section class="mb-12">
-    <h2 class="mb-4 text-sm font-semibold text-slate-200">Django Comment Check</h2>
-    <div class="glass rounded-2xl p-5">
-      {% if "<!-- DJANGO:" in content %}
-        <p class="text-xs text-rose-300">ERROR: Found <!-- DJANGO: comments in rendered content!</p>
-      {% else %}
-        <p class="text-xs text-emerald-300">✓ No <!-- DJANGO: comments found in rendered content.</p>
-      {% endif %}
-    </div>
-  </section>
 </div>
 {% endblock %}

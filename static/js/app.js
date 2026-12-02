@@ -1,38 +1,48 @@
-// Global app JavaScript for DevBlog
-// Runs once at page load, before Alpine.js initialization
+// Global DevBlog behavior. Loaded once before Alpine initializes.
 
-// Alpine stores - register before Alpine.init
 document.addEventListener('alpine:init', () => {
   Alpine.store('toasts', {
     items: [],
     counter: 0,
     add(type, message) {
-      let item = {
+      const item = {
         id: ++this.counter,
         type: type || 'info',
         message,
         remaining: 4000,
         paused: false,
-        timer: null
+        timer: null,
+        expiresAt: null
       };
       this.items.push(item);
-      this.tick(item);
+      this.start(item);
       return item.id;
     },
-    tick(item) {
+    start(item) {
+      item.expiresAt = Date.now() + item.remaining;
       item.timer = setTimeout(() => {
-        if (item.paused) {
-          this.tick(item);
-          return;
-        }
-        this.remaining = 0;
+        item.remaining = 0;
         this.remove(item.id);
       }, item.remaining);
     },
+    pause(id) {
+      const item = this.items.find((toast) => toast.id === id);
+      if (!item || item.paused) return;
+      item.paused = true;
+      item.remaining = Math.max(0, item.expiresAt - Date.now());
+      clearTimeout(item.timer);
+    },
+    resume(id) {
+      const item = this.items.find((toast) => toast.id === id);
+      if (!item || !item.paused) return;
+      item.paused = false;
+      item.remaining = Math.max(500, item.remaining);
+      this.start(item);
+    },
     remove(id) {
-      let item = this.items.find(x => x.id === id);
-      if (item?.timer) clearTimeout(item.timer);
-      this.items = this.items.filter(x => x.id !== id);
+      const item = this.items.find((toast) => toast.id === id);
+      if (item && item.timer) clearTimeout(item.timer);
+      this.items = this.items.filter((toast) => toast.id !== id);
     }
   });
 
@@ -63,133 +73,226 @@ document.addEventListener('alpine:init', () => {
   Alpine.store('unread', {
     count: 0,
     increment() {
-      this.count++;
+      this.count += 1;
     }
   });
 });
 
-// HTMX global event handlers
-document.body.addEventListener('htmx:beforeRequest', (evt) => {
-  // Show global loading bar
-  const progressBar = document.querySelector('.htmx-progress-bar');
-  if (progressBar) {
-    progressBar.style.width = '0%';
-    progressBar.style.opacity = '1';
-  }
-});
+function shell() {
+  const data = document.body.dataset;
+  const urls = {
+    home: data.homeUrl,
+    categories: data.categoriesUrl,
+    activity: data.activityUrl,
+    inbox: data.inboxUrl
+  };
 
-document.body.addEventListener('htmx:afterRequest', (evt) => {
-  // Hide global loading bar
-  const progressBar = document.querySelector('.htmx-progress-bar');
-  if (progressBar) {
-    progressBar.style.width = '100%';
-    setTimeout(() => {
-      progressBar.style.opacity = '0';
-    }, 300);
-  }
-});
+  return {
+    loggedIn: data.authenticated === 'true',
+    active: '',
+    scrolled: false,
+    progress: 0,
+    scrollY: 0,
+    mobileOpen: false,
+    avatarOpen: false,
+    searchOpen: false,
+    searchQuery: '',
+    pillLeft: 0,
+    pillWidth: 0,
+    pillVisible: false,
+    recentSearches: Alpine.$persist(['design systems', 'thoughtful engineering']).as('devblog-searches'),
+    get unread() {
+      return Alpine.store('unread').count;
+    },
+    links: [
+      { name: 'Home', label: 'Home', href: urls.home },
+      { name: 'Categories', label: 'Categories', href: urls.categories },
+      { name: 'Activity', label: 'Activity', href: urls.activity },
+      { name: 'Messages', label: 'Messages', href: urls.inbox }
+    ],
+    init() {
+      const nameByUrl = {
+        home: 'Home',
+        categories: 'Categories',
+        'activity-page': 'Activity',
+        inbox: 'Messages',
+        'private-messages': 'Messages'
+      };
+      this.active = nameByUrl[data.urlName] || '';
+      Alpine.store('unread').count = Number(data.unreadCount) || 0;
+      this.$watch('active', () => this.$nextTick(() => this.measureActive()));
 
-document.body.addEventListener('htmx:responseError', (evt) => {
-  const xhr = evt.detail.xhr;
-  if (xhr.status === 401 || xhr.status === 403) {
-    // Redirect to login on auth errors
-    window.location.href = '/login/';
-  } else {
-    // Show error toast
-    Alpine.store('toasts').add('error', 'Something went wrong. Please try again.');
-  }
-});
-
-document.body.addEventListener('htmx:afterSwap', (evt) => {
-  // Reinitialize Lucide icons after content swap
-  if (typeof lucide !== 'undefined') {
-    lucide.createIcons();
-  }
-});
-
-// Listen for HX-Trigger header showToast events
-document.body.addEventListener('htmx:afterProcess', (evt) => {
-  const xhr = evt.detail.xhr;
-  const triggerHeader = xhr.getResponseHeader('HX-Trigger');
-  if (triggerHeader) {
-    try {
-      const triggerData = JSON.parse(triggerHeader);
-      if (triggerData.showToast) {
-        const { message, type } = triggerData.showToast;
-        Alpine.store('toasts').add(type || 'info', message);
+      const updateScroll = () => {
+        this.scrolled = window.scrollY > 16;
+        this.scrollY = window.scrollY;
+        const scrollable = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        this.progress = Math.min(100, (window.scrollY / scrollable) * 100);
+      };
+      window.addEventListener('scroll', updateScroll, { passive: true });
+      window.addEventListener('resize', () => this.measureActive());
+      updateScroll();
+      this.$nextTick(() => {
+        this.measureActive();
+        if (window.lucide) window.lucide.createIcons();
+      });
+    },
+    measureActive() {
+      const link = this.$el.querySelector(`nav a[data-nav-name="${this.active}"]`);
+      if (!link) return;
+      const nav = link.parentElement.getBoundingClientRect();
+      const rect = link.getBoundingClientRect();
+      this.pillLeft = rect.left - nav.left;
+      this.pillWidth = rect.width;
+      this.pillVisible = true;
+    },
+    movePill(event) {
+      const nav = event.currentTarget.parentElement.getBoundingClientRect();
+      const rect = event.currentTarget.getBoundingClientRect();
+      this.pillLeft = rect.left - nav.left;
+      this.pillWidth = rect.width;
+      this.pillVisible = true;
+    },
+    openSearch() {
+      this.searchOpen = true;
+      this.mobileOpen = false;
+      document.body.style.overflow = 'hidden';
+      this.$nextTick(() => this.$refs.searchInput?.focus());
+    },
+    closeSearch() {
+      this.searchOpen = false;
+      document.body.style.overflow = '';
+    },
+    handleKeys(event) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        this.openSearch();
       }
-    } catch (e) {
-      console.error('Failed to parse HX-Trigger header:', e);
+      if (event.key === 'Escape') {
+        this.closeSearch();
+        this.avatarOpen = false;
+        this.mobileOpen = false;
+        document.body.style.overflow = '';
+      }
+    },
+    searchKeys(event) {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      event.preventDefault();
+      const links = [...document.querySelectorAll('#search-results a')];
+      if (!links.length) return;
+      const currentIndex = links.indexOf(document.activeElement);
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      const nextIndex = Math.max(0, Math.min(links.length - 1, currentIndex + step));
+      links[nextIndex].focus();
+    },
+    rememberSearch(value = this.searchQuery) {
+      const query = value.trim();
+      if (query) {
+        this.recentSearches.unshift(query);
+        this.recentSearches = [...new Set(this.recentSearches)].slice(0, 5);
+      }
+      this.closeSearch();
+    },
+    pauseToast(id) {
+      this.$store.toasts.pause(id);
+    },
+    resumeToast(id) {
+      this.$store.toasts.resume(id);
     }
+  };
+}
+
+window.shell = shell;
+
+window.toast = {
+  success: (message) => Alpine.store('toasts').add('success', message),
+  error: (message) => Alpine.store('toasts').add('error', message),
+  warning: (message) => Alpine.store('toasts').add('warning', message),
+  info: (message) => Alpine.store('toasts').add('info', message)
+};
+
+function showToast(event) {
+  const detail = event.detail || {};
+  const type = ['success', 'error', 'warning', 'info'].includes(detail.type) ? detail.type : 'info';
+  const message = detail.message || detail.text || 'Done';
+  Alpine.store('toasts').add(type, message);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.htmx) {
+    window.htmx.config.globalViewTransitions = true;
+    window.htmx.config.defaultSwapStyle = 'innerHTML';
+
+    document.body.addEventListener('htmx:beforeRequest', () => {
+      document.querySelector('#global-loading')?.classList.replace('scale-x-0', 'scale-x-100');
+    });
+
+    document.body.addEventListener('htmx:afterRequest', () => {
+      document.querySelector('#global-loading')?.classList.replace('scale-x-100', 'scale-x-0');
+    });
+
+    document.body.addEventListener('htmx:responseError', (event) => {
+      window.toast.error('Something went wrong. Please try again.');
+      if ([401, 403].includes(event.detail.xhr.status)) {
+        window.location.href = document.body.dataset.loginUrl;
+      }
+    });
+
+    document.body.addEventListener('htmx:afterSwap', (event) => {
+      if (window.Alpine && event.detail.target) window.Alpine.initTree(event.detail.target);
+      if (window.lucide) window.lucide.createIcons();
+    });
+
+    document.body.addEventListener('htmx:afterSettle', () => {
+      if (window.lucide) window.lucide.createIcons();
+    });
   }
+
+  if (document.body.dataset.authenticated === 'true') connectNotifications();
+  if (window.lucide) window.lucide.createIcons();
 });
 
-// WebSocket notification connection (for authenticated users)
+document.body.addEventListener('showToast', showToast);
+
 let notificationSocket = null;
 let notificationReconnectTimer = null;
 let notificationReconnectDelay = 1000;
+let notificationClosing = false;
 
 function connectNotifications() {
+  if (notificationSocket || notificationClosing) return;
   const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-  const wsPath = `${protocol}://${window.location.host}/ws/notifications/`;
+  notificationSocket = new WebSocket(`${protocol}://${window.location.host}/ws/notifications/`);
 
-  if (notificationSocket) {
-    return; // Already connected
-  }
+  notificationSocket.onopen = () => {
+    notificationReconnectDelay = 1000;
+  };
 
-  try {
-    notificationSocket = new WebSocket(wsPath);
+  notificationSocket.onmessage = (event) => {
+    try {
+      const data = JSON.parse(event.data);
+      Alpine.store('toasts').add('info', `${data.sender || 'New message'}: ${data.message}`);
+      Alpine.store('unread').increment();
+    } catch (error) {
+      console.error('Failed to parse notification:', error);
+    }
+  };
 
-    notificationSocket.onopen = () => {
-      console.log('Notification WebSocket connected');
-      notificationReconnectDelay = 1000; // Reset delay on successful connect
-    };
+  notificationSocket.onclose = () => {
+    notificationSocket = null;
+    if (notificationClosing) return;
+    notificationReconnectTimer = setTimeout(() => {
+      notificationReconnectDelay = Math.min(notificationReconnectDelay * 2, 30000);
+      connectNotifications();
+    }, notificationReconnectDelay);
+  };
 
-    notificationSocket.onmessage = (evt) => {
-      try {
-        const data = JSON.parse(evt.data);
-        // Show toast notification
-        Alpine.store('toasts').add('info', `${data.sender}: ${data.message}`);
-        // Increment unread badge
-        Alpine.store('unread').increment();
-      } catch (e) {
-        console.error('Failed to parse notification:', e);
-      }
-    };
-
-    notificationSocket.onclose = () => {
-      console.log('Notification WebSocket closed');
-      notificationSocket = null;
-      // Reconnect with exponential backoff
-      notificationReconnectTimer = setTimeout(() => {
-        notificationReconnectDelay = Math.min(notificationReconnectDelay * 2, 30000);
-        connectNotifications();
-      }, notificationReconnectDelay);
-    };
-
-    notificationSocket.onerror = (err) => {
-      console.error('Notification WebSocket error:', err);
-    };
-  } catch (e) {
-    console.error('Failed to connect to notifications:', e);
-  }
+  notificationSocket.onerror = (error) => {
+    console.error('Notification WebSocket error:', error);
+  };
 }
 
-// Connect notifications on page load if authenticated
-document.addEventListener('DOMContentLoaded', () => {
-  // Check if user is authenticated (check for avatar or other auth indicator)
-  const authIndicator = document.querySelector('[data-authenticated="true"]');
-  if (authIndicator) {
-    connectNotifications();
-  }
-});
-
-// Cleanup on page unload
 window.addEventListener('beforeunload', () => {
-  if (notificationSocket) {
-    notificationSocket.close();
-  }
-  if (notificationReconnectTimer) {
-    clearTimeout(notificationReconnectTimer);
-  }
+  notificationClosing = true;
+  if (notificationSocket) notificationSocket.close();
+  if (notificationReconnectTimer) clearTimeout(notificationReconnectTimer);
 });

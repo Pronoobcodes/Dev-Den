@@ -34,9 +34,9 @@ def short_timesince(value):
 
 
 @register.filter
-def category_classes(color_name):
+def category_classes(color_name, variant=None):
     """
-    Return Tailwind class strings for each category color.
+    Return all Tailwind classes for a color, or one named class variant.
     All classes are written out in full for Tailwind CDN to see them.
     """
     color_map = {
@@ -101,7 +101,8 @@ def category_classes(color_name):
             'glow': 'bg-lime-500/10',
         },
     }
-    return color_map.get(color_name, color_map['blue'])
+    classes = color_map.get(color_name, color_map['blue'])
+    return classes.get(variant, classes) if variant else classes
 
 
 @register.simple_tag(takes_context=True)
