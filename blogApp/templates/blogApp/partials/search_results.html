@@ -1,0 +1,26 @@
+{% if not q %}
+<p class="mb-2 text-[9px] font-semibold uppercase tracking-wider text-slate-600">Quick actions</p>
+<div class="grid grid-cols-2 gap-2">
+  <a data-search-item href="{% url 'create-post' %}" class="rounded-xl border border-white/[.07] p-3 text-[10px] text-slate-300">Create post</a>
+  <a data-search-item href="{% url 'inbox' %}" class="rounded-xl border border-white/[.07] p-3 text-[10px] text-slate-300">Go to inbox</a>
+</div>
+{% else %}
+<p class="mb-2 text-[9px] font-semibold uppercase tracking-wider text-slate-600">Posts</p>
+{% for post in posts %}
+<a data-search-item href="{% url 'post' post.pk %}" class="flex items-center gap-3 rounded-xl p-2.5 hover:bg-white/[.05]">
+  <span class="grid h-8 w-8 place-items-center rounded-lg bg-indigo-400/10 text-indigo-300"><i data-lucide="file-text" class="h-4 w-4"></i></span>
+  <span class="min-w-0"><span class="block truncate text-xs text-slate-200">{{ post.title }}</span><span class="text-[9px] text-slate-600">{% if post.category %}{{ post.category.name }}{% endif %}</span></span>
+</a>
+{% empty %}<p class="text-[10px] text-slate-600">No matching posts.</p>{% endfor %}
+<p class="mb-2 mt-3 text-[9px] font-semibold uppercase tracking-wider text-slate-600">Categories</p>
+{% for category in categories %}
+<a data-search-item href="{% url 'home' %}?category={{ category.pk }}" class="flex items-center gap-3 rounded-xl p-2.5 text-xs text-slate-200 hover:bg-white/[.05]">{{ category.name }}</a>
+{% empty %}<p class="text-[10px] text-slate-600">No matching categories.</p>{% endfor %}
+<p class="mb-2 mt-3 text-[9px] font-semibold uppercase tracking-wider text-slate-600">People</p>
+{% for user in users %}
+<a data-search-item href="{% url 'profile' user.pk %}" class="flex items-center gap-3 rounded-xl p-2.5 hover:bg-white/[.05]">
+  <img src="{{ user.avatar_url }}" alt="{{ user.display_name }}" class="h-8 w-8 rounded-full object-cover">
+  <span><span class="block text-xs text-slate-200">{{ user.display_name }}</span><span class="text-[9px] text-slate-600">@{{ user.username }}</span></span>
+</a>
+{% empty %}<p class="text-[10px] text-slate-600">No matching people.</p>{% endfor %}
+{% endif %}

@@ -1,0 +1,25 @@
+{% load blog_extras %}
+{% if anonymous_mine %}<p class="mb-3 rounded-xl border border-indigo-400/20 p-3 text-[10px] text-indigo-200">Sign in to view only your activity.</p>{% endif %}
+{% regroup events by created|date:"Y-m-d" as day_groups %}
+{% for day in day_groups %}
+<div class="sticky top-[120px] z-10 py-2"><span class="glass rounded-full px-3 py-1 text-[9px] text-slate-400">{% if day.grouper == today|date:"Y-m-d" %}Today{% else %}{{ day.list.0.created|date:"M j, Y" }}{% endif %}</span></div>
+{% for event in day.list %}
+<article class="event-card glass mb-2 flex gap-3 rounded-2xl p-4">
+  {% if event.actor %}<img src="{{ event.actor.avatar_url }}" alt="{{ event.actor.display_name }}" class="h-8 w-8 rounded-full object-cover">{% endif %}
+  <div class="min-w-0 flex-1">
+    <div class="text-[10px] leading-5 text-slate-400">
+      {% if event.actor %}<a href="{% url 'profile' event.actor.pk %}" class="font-semibold text-slate-100">{{ event.actor.display_name }}</a>{% endif %}
+      {% if event.type == "post" %}published <a href="{% url 'post' event.post.pk %}" class="text-indigo-300">{{ event.post.title }}</a>
+      {% elif event.type == "comment" %}commented on <a href="{% url 'post' event.post.pk %}#comments" class="text-indigo-300">{{ event.post.title }}</a>
+      {% else %}joined the community{% endif %}
+    </div>
+    {% if event.type == "comment" %}<p class="mt-2 rounded-r-xl border-l-2 border-violet-400/50 bg-violet-400/[.04] px-3 py-2 text-[10px] text-slate-300">{{ event.text }}</p>{% endif %}
+    {% if event.type == "member" %}<a href="{% url 'profile' event.actor.pk %}" class="mt-2 inline-flex rounded-lg border border-cyan-300/10 px-3 py-1.5 text-[9px] text-cyan-200">Welcome</a>{% endif %}
+    <time class="mt-1 block text-[9px] text-slate-600">{{ event.created|short_timesince }}</time>
+  </div>
+</article>
+{% endfor %}
+{% empty %}<div class="glass rounded-2xl p-8 text-center text-sm text-slate-400">No activity yet.</div>{% endfor %}
+{% if next_page %}
+<div hx-get="{% query_replace page=next_page %}" hx-trigger="revealed" hx-swap="outerHTML" hx-indicator=".activity-skeleton"></div>
+{% endif %}

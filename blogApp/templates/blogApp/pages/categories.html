@@ -1,0 +1,24 @@
+{% extends "blogApp/base.html" %}
+{% load blog_extras %}
+{% block title %}Explore Topics — DevBlog{% endblock %}
+{% block content %}
+<section class="relative py-12 text-center">
+  <span class="inline-flex items-center gap-2 rounded-full border border-indigo-300/15 bg-indigo-300/[.05] px-3 py-1.5 text-[10px] text-indigo-200">Explore Topics</span>
+  <h1 class="mt-5 text-4xl font-bold tracking-[-.06em] sm:text-6xl">Explore Topics You Love</h1>
+  <p class="mx-auto mt-4 max-w-lg text-sm leading-6 text-slate-400">Find your people and join conversations across the community.</p>
+  <div class="glass mx-auto mt-7 flex max-w-2xl items-center rounded-2xl px-4">
+    <i data-lucide="search" class="h-4 w-4 text-indigo-300"></i>
+    <input id="category-search" name="q" value="{{ q }}" placeholder="Search topics..." class="h-14 flex-1 bg-transparent px-3 text-sm outline-none" hx-get="{% url 'categories' %}" hx-trigger="keyup changed delay:300ms, search" hx-target="#category-grid" hx-push-url="true" hx-swap="innerHTML transition:true">
+  </div>
+</section>
+{% if spotlight %}
+<section id="category-preview" class="mb-8">{% include "blogApp/partials/category_posts.html" with selected=spotlight selected_posts=spotlight_posts|default:selected_posts %}</section>
+{% endif %}
+<div class="glass mb-4 flex items-center justify-between rounded-2xl p-3">
+  <select name="sort" class="cat-filters rounded-lg border border-white/[.07] bg-[#11131b] px-3 py-2 text-[10px]" hx-get="{% url 'categories' %}" hx-include=".cat-filters" hx-target="#category-grid" hx-push-url="true">
+    <option value="posts" {% if sort == 'posts' %}selected{% endif %}>Most posts</option><option value="active" {% if sort == 'active' %}selected{% endif %}>Most active</option><option value="alpha" {% if sort == 'alpha' %}selected{% endif %}>Alphabetical</option><option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest</option>
+  </select>
+  <a href="{% query_replace view='list' %}" hx-get="{% query_replace view='list' %}" hx-target="#category-grid" hx-push-url="true" class="text-[10px] text-slate-400">List view</a>
+</div>
+{% include "blogApp/partials/category_grid.html" %}
+{% endblock %}

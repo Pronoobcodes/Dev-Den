@@ -1,0 +1,45 @@
+{% extends "blogApp/base.html" %}
+{% load blog_extras %}
+{% block title %}DevBlog{% endblock %}
+{% block content %}
+<section class="relative overflow-hidden pb-10 pt-12 text-center sm:pt-16">
+  <span class="inline-flex items-center rounded-full border border-indigo-400/20 bg-indigo-400/[.07] px-3 py-1.5 text-[10px] font-semibold text-indigo-200">A COMMUNITY FOR CURIOUS MINDS</span>
+  <h1 class="mx-auto mt-7 max-w-4xl text-[clamp(2.6rem,7vw,5.6rem)] font-bold leading-[1.05] tracking-[-.065em]">Share Ideas. <span class="gradient-text">Spark Conversations.</span></h1>
+  <p class="mx-auto mt-5 max-w-xl text-sm leading-7 text-slate-400">A home for thoughtful writing, fresh perspectives, and the people who make the internet feel human.</p>
+  <form action="{% url 'home' %}" method="get" class="mx-auto mt-8 flex max-w-[580px] items-center gap-3 rounded-2xl border border-white/[.11] bg-[#11131c]/90 p-2 pl-4">
+    <i data-lucide="search" class="h-4 w-4 text-indigo-300"></i>
+    <input name="q" value="{{ q }}" type="search" placeholder="Search ideas, topics, or people..." class="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none" hx-get="{% url 'home' %}" hx-trigger="keyup changed delay:300ms, search" hx-target="#post-feed" hx-push-url="true" hx-indicator="#home-search-spinner" hx-swap="innerHTML transition:true">
+    <span id="home-search-spinner" class="htmx-indicator"><i data-lucide="loader-circle" class="h-4 w-4 animate-spin"></i></span>
+  </form>
+  <div x-data="{seen:false}" x-intersect.once="seen=true" class="mx-auto mt-10 flex max-w-xl flex-wrap justify-center gap-8">
+    <div><p class="text-xl font-bold" x-text="seen?{{ site_stats.posts }}:'0'">{{ site_stats.posts }}</p><p class="text-[10px] uppercase tracking-wider text-slate-500">Posts shared</p></div>
+    <div><p class="text-xl font-bold" x-text="seen?{{ site_stats.members }}:'0'">{{ site_stats.members }}</p><p class="text-[10px] uppercase tracking-wider text-slate-500">Members</p></div>
+    <div><p class="text-xl font-bold" x-text="seen?{{ site_stats.categories }}:'0'">{{ site_stats.categories }}</p><p class="text-[10px] uppercase tracking-wider text-slate-500">Categories</p></div>
+  </div>
+</section>
+<section class="pb-6" x-data="{filtered:{{ q|yesno:'true,false' }}||{{ category_id|yesno:'true,false' }}||{% if sort != 'newest' %}true{% else %}false{% endif %}||{% if time_filter != 'all' %}true{% else %}false{% endif %}||{{ author|yesno:'true,false' }}}">
+  <div class="flex items-center gap-2 overflow-x-auto">
+    <select name="category" class="filters filter-select h-9 rounded-xl border border-white/[.08] bg-[#11131b] px-3 text-xs" hx-get="{% url 'home' %}" hx-include=".filters" hx-target="#post-feed" hx-push-url="true" hx-swap="innerHTML transition:true">
+      <option value="">All topics</option>{% for category in categories %}<option value="{{ category.pk }}" {% if category_id == category.pk|stringformat:'s' %}selected{% endif %}>{{ category.name }}</option>{% endfor %}
+    </select>
+    <select name="sort" class="filters h-9 rounded-xl border border-white/[.08] bg-[#11131b] px-3 text-xs" hx-get="{% url 'home' %}" hx-include=".filters" hx-target="#post-feed" hx-push-url="true" hx-swap="innerHTML transition:true">
+      <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest</option><option value="top" {% if sort == 'top' %}selected{% endif %}>Top</option><option value="discussed" {% if sort == 'discussed' %}selected{% endif %}>Most Discussed</option><option value="trending" {% if sort == 'trending' %}selected{% endif %}>Trending</option>
+    </select>
+    <select name="time" class="filters h-9 rounded-xl border border-white/[.08] bg-[#11131b] px-3 text-xs" hx-get="{% url 'home' %}" hx-include=".filters" hx-target="#post-feed" hx-push-url="true" hx-swap="innerHTML transition:true">
+      <option value="all" {% if time_filter == 'all' %}selected{% endif %}>All time</option><option value="today" {% if time_filter == 'today' %}selected{% endif %}>Today</option><option value="week" {% if time_filter == 'week' %}selected{% endif %}>This week</option><option value="month" {% if time_filter == 'month' %}selected{% endif %}>This month</option>
+    </select>
+    <select name="author" class="filters h-9 rounded-xl border border-white/[.08] bg-[#11131b] px-3 text-xs" hx-get="{% url 'home' %}" hx-include=".filters" hx-target="#post-feed" hx-push-url="true" hx-swap="innerHTML transition:true">
+      <option value="">Any author</option>{% for author_option in author_choices %}<option value="{{ author_option.username }}" {% if author == author_option.username %}selected{% endif %}>{{ author_option.display_name }}</option>{% endfor %}
+    </select>
+    <button x-show="filtered" x-cloak @click="window.location.href='{% url 'home' %}'" class="ml-auto shrink-0 text-xs text-indigo-300">Clear filters</button>
+  </div>
+</section>
+<section class="grid gap-7 pb-20 lg:grid-cols-[minmax(0,1.85fr)_minmax(280px,.85fr)]">
+  <div id="post-feed" class="min-w-0">{% include "blogApp/partials/post_feed.html" %}</div>
+  {% include "blogApp/partials/sidebar_home.html" %}
+</section>
+<section class="mb-10 rounded-3xl border border-indigo-400/20 bg-gradient-to-r from-indigo-500/10 to-blue-500/10 p-6 text-center">
+  {% if request.user.is_authenticated %}<h2 class="text-lg font-bold">Share what you know</h2><a href="{% url 'create-post' %}" class="btn-primary mt-4 inline-flex rounded-xl px-4 py-2.5 text-xs">Create Post</a>{% else %}<h2 class="text-lg font-bold">Join the conversation</h2><div class="mt-4 flex justify-center gap-2"><a href="{% url 'register' %}" hx-boost="false" class="btn-primary rounded-xl px-4 py-2.5 text-xs">Create Account</a><a href="{% url 'login' %}" hx-boost="false" class="btn-ghost rounded-xl px-4 py-2.5 text-xs">Sign in</a></div>{% endif %}
+</section>
+<noscript><div class="flex justify-between text-xs">{% if page_obj.has_previous %}<a href="{% query_replace page=page_obj.previous_page_number %}">Previous</a>{% endif %}{% if page_obj.has_next %}<a href="{% query_replace page=page_obj.next_page_number %}">Next</a>{% endif %}</div></noscript>
+{% endblock %}

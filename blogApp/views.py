@@ -1,6 +1,13 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse, JsonResponse
-from django.db.models import Q
+from django.db.models import Q, Count, Exists, OuterRef
+from django.db.models.functions import TruncDate
+from django.core.paginator import Paginator
+from django.utils import timezone
+from django.utils.http import urlencode
+from datetime import timedelta
+from django.urls import reverse
+from django.shortcuts import render
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -9,6 +16,9 @@ from .models import Post, Category, Message, User
 from chat.models import PrivateMessage
 from .forms import PostForm, CustomUserCreationForm, CustomUserUpdateForm
 from django.views.decorators.http import require_POST
+from .queries import posts_for_cards
+from .activity import build_activity_feed
+from .htmx_utils import render_htmx, htmx_toast, htmx_redirect
 # Create your views here.
 
 
@@ -55,16 +65,86 @@ def logout_view(request):
 
 
 def home_view(request):
-    q = request.GET.get('q', '')
+    q = request.GET.get("q", "").strip()
+    category_id = request.GET.get("category", "")
+    sort = request.GET.get("sort", "newest")
+    time_filter = request.GET.get("time", "all")
+    author = request.GET.get("author", "").strip()
+    if sort not in {"newest", "top", "discussed", "trending"}:
+        sort = "newest"
+    if time_filter not in {"today", "week", "month", "all"}:
+        time_filter = "all"
 
-    posts = Post.objects.filter(Q(category__name__icontains=q) | Q(title__icontains=q) | Q(description__icontains=q))
+    posts = posts_for_cards(request)
+    if q:
+        posts = posts.filter(Q(title__icontains=q) | Q(description__icontains=q))
+    if category_id:
+        try:
+            posts = posts.filter(category_id=int(category_id))
+        except (TypeError, ValueError):
+            category_id = ""
+    if author:
+        posts = posts.filter(created_by__username=author)
+    now = timezone.now()
+    if time_filter == "today":
+        posts = posts.filter(created__date=now.date())
+    elif time_filter == "week":
+        posts = posts.filter(created__gte=now - timedelta(days=7))
+    elif time_filter == "month":
+        posts = posts.filter(created__gte=now - timedelta(days=30))
 
-    post_messages = Message.objects.filter(Q(post__category__name__icontains=q))
-    categories = Category.objects.all()[0:6]
-    post_count = posts.count()
+    if sort == "top":
+        posts = posts.order_by("-vote_score", "-created")
+    elif sort == "discussed":
+        posts = posts.order_by("-comment_count", "-created")
+    elif sort == "trending":
+        recent = posts.filter(created__gte=now - timedelta(days=14)).order_by("-created")
+        posts = recent.annotate(trending_score=Count("upvotes", distinct=True) + Count("message", distinct=True) - Count("downvotes", distinct=True)).order_by("-trending_score", "-created")
+    else:
+        posts = posts.order_by("-created")
 
-    context = {'posts':posts, 'categories':categories, 'post_count':post_count, 'post_messages':post_messages}
-    return render(request, 'blogApp/home.html', context)
+    page_number = request.GET.get("page", 1)
+    try:
+        page_number = int(page_number)
+    except (TypeError, ValueError):
+        page_number = 1
+    paginator = Paginator(posts, 10)
+    page = paginator.get_page(page_number)
+
+    categories = Category.objects.annotate(post_count=Count("post", distinct=True)).order_by("name")
+    author_choices = User.objects.annotate(post_count=Count("post", distinct=True)).filter(post_count__gt=0).order_by("-post_count")[:20]
+    top_contributors = User.objects.annotate(
+        post_count=Count("post", distinct=True),
+        positive_votes=Count("post__upvotes", distinct=True),
+        negative_votes=Count("post__downvotes", distinct=True),
+        contribution_score=Count("post__upvotes", distinct=True) - Count("post__downvotes", distinct=True),
+    ).filter(post_count__gt=0).order_by("-contribution_score", "-post_count")[:5]
+    top_contributors = [user for user in top_contributors if user.contribution_score > 0][:5]
+
+    recent_posts = list(Post.objects.select_related("created_by").order_by("-created")[:4])
+    recent_comments = list(Message.objects.select_related("user", "post").order_by("-created")[:4])
+    recent_members = list(User.objects.order_by("-date_joined")[:4])
+    activity_items = []
+    for post in recent_posts:
+        activity_items.append({"type":"post","actor":post.created_by,"post":post,"created":post.created})
+    for comment in recent_comments:
+        activity_items.append({"type":"comment","actor":comment.user,"post":comment.post,"created":comment.created})
+    for user in recent_members:
+        activity_items.append({"type":"member","actor":user,"post":None,"created":user.date_joined})
+    activity_items.sort(key=lambda item:item["created"], reverse=True)
+    recent_activity = activity_items[:4]
+
+    context = {
+        "posts": page.object_list, "page_obj": page, "next_page": page.next_page_number() if page.has_next() else None,
+        "categories": categories, "author_choices": author_choices,
+        "top_contributors": top_contributors, "recent_activity": recent_activity,
+        "site_stats": {"posts": Post.objects.count(), "members": User.objects.count(), "categories": Category.objects.count()},
+        "q": q, "category_id": category_id, "sort": sort, "time_filter": time_filter, "author": author,
+    }
+    if request.htmx and not request.htmx.boosted:
+        partial = "blogApp/partials/post_feed.html" if page_number == 1 else "blogApp/partials/post_cards_page.html"
+        return render_htmx(request, "blogApp/pages/home.html", partial, context)
+    return render_htmx(request, "blogApp/pages/home.html", "blogApp/partials/post_feed.html", context)
 
 
 def post_view(request, pk):
@@ -133,13 +213,19 @@ def update_post_view(request, pk):
     return render(request, 'blogApp/post_form.html', context)
 
 
-@login_required(login_url='login')
 def delete_post_view(request, pk):
+    if not request.user.is_authenticated:
+        if request.htmx:
+            return htmx_redirect(reverse("login") + "?next=" + request.path)
+        return redirect("login")
     post = get_object_or_404(Post, id=pk)
     if request.user != post.created_by:
-        return HttpResponse('You are not allowed')
+        if request.htmx:
+            return HttpResponse("You are not allowed", status=403)
+        return HttpResponse('You are not allowed', status=403)
     if request.method == 'POST':
         post.delete()
+        messages.success(request, "Post deleted")
         return redirect('home')
     return render(request, 'blogApp/delete.html', {'obj':post})
 
@@ -197,48 +283,215 @@ def update_user_view(request):
 
 
 def category_page_view(request):
-    q = request.GET.get('q', '')
-    categories = Category.objects.filter(name__icontains=q)
-    return render(request, 'blogApp/categories.html', {'categories':categories})
+    q = request.GET.get("q", "").strip()
+    sort = request.GET.get("sort", "posts")
+    view_name = request.GET.get("view", "grid")
+    selected_id = request.GET.get("selected", "")
+    if sort not in {"posts", "active", "alpha", "newest"}:
+        sort = "posts"
+    now = timezone.now()
+    categories = Category.objects.annotate(
+        post_count=Count("post", distinct=True),
+        contributor_count=Count("post__created_by", distinct=True),
+        recent_count=Count("post", filter=Q(post__created__gte=now-timedelta(days=7)), distinct=True),
+    )
+    if q:
+        categories = categories.filter(Q(name__icontains=q) | Q(description__icontains=q))
+    if sort == "active":
+        categories = categories.order_by("-recent_count", "-post_count")
+    elif sort == "alpha":
+        categories = categories.order_by("name")
+    elif sort == "newest":
+        categories = categories.order_by("-id")
+    else:
+        categories = categories.order_by("-post_count", "name")
+    categories = list(categories)
+
+    spotlight = max(categories, key=lambda item:(item.recent_count,item.post_count)) if categories else None
+    if selected_id:
+        try:
+            selected = next((cat for cat in categories if cat.pk == int(selected_id)), None)
+        except (TypeError, ValueError):
+            selected = None
+    else:
+        selected = spotlight
+    selected_posts = posts_for_cards(request).filter(category=selected).order_by("-created")[:4] if selected else []
+    spotlight_posts = posts_for_cards(request).filter(category=spotlight).order_by("-created")[:3] if spotlight else []
+    context = {"categories":categories,"spotlight":spotlight,"spotlight_posts":spotlight_posts,"selected":selected,"selected_posts":selected_posts,
+               "q":q,"sort":sort,"view":view_name,"total_posts":Post.objects.count()}
+    if request.htmx and not request.htmx.boosted:
+        if selected_id:
+            return render(request, "blogApp/partials/category_posts.html", context)
+        return render(request, "blogApp/partials/category_grid.html", context)
+    return render_htmx(request, "blogApp/pages/categories.html", "blogApp/partials/category_grid.html", context)
 
 
 def activity_page_view(request):
-    post_messages = Message.objects.all()
-    return render(request, 'blogApp/activity_page.html', {'post_messages':post_messages})
+    type_filter = request.GET.get("type", "all")
+    scope = request.GET.get("scope", "everyone")
+    range_filter = request.GET.get("range", "all")
+    q = request.GET.get("q", "").strip()
+    if type_filter not in {"all","posts","comments","members"}:
+        type_filter = "all"
+    if scope not in {"everyone","mine"}:
+        scope = "everyone"
+    if range_filter not in {"today","week","month","all"}:
+        range_filter = "all"
+    anonymous_mine = not request.user.is_authenticated and scope == "mine"
+    if anonymous_mine:
+        scope = "everyone"
+
+    now = timezone.now()
+    since = request.GET.get("since")
+    if since:
+        from django.utils.dateparse import parse_datetime
+        since_dt = parse_datetime(since)
+        if since_dt:
+            newer = []
+            for event in build_activity_feed(limit=20, type_filter=type_filter, scope=scope,
+                                             range_filter=range_filter, q=q,
+                                             current_user=request.user if request.user.is_authenticated else None):
+                if event["created"] > since_dt:
+                    newer.append(event)
+            if newer:
+                response = render(request, "blogApp/partials/activity_new_banner.html", {"new_count":len(newer)})
+                return response
+            return HttpResponse(status=204)
+
+    page_number = request.GET.get("page", 1)
+    try:
+        page_number = int(page_number)
+    except (TypeError, ValueError):
+        page_number = 1
+    events = build_activity_feed(limit=max(20, page_number*20), type_filter=type_filter, scope=scope,
+                                 range_filter=range_filter, q=q,
+                                 current_user=request.user if request.user.is_authenticated else None)
+    page_events = events[(page_number-1)*20:page_number*20]
+    if page_number == 1:
+        newest_event = events[0]["created"] if events else now
+    else:
+        newest_event = now
+
+    today = now.date()
+    today_start = timezone.make_aware(timezone.datetime.combine(today, timezone.datetime.min.time()))
+    week_start = today_start - timedelta(days=7)
+    month_start = today_start - timedelta(days=30)
+    heatmap_counts = {}
+    for model, field, in ((Post, "created"), (Message, "created"), (User, "date_joined")):
+        rows = model.objects.filter(**{f"{field}__gte": today_start-timedelta(days=84)}).annotate(day=TruncDate(field)).values("day").annotate(count=Count("pk"))
+        for row in rows:
+            heatmap_counts[row["day"]] = heatmap_counts.get(row["day"], 0) + row["count"]
+    levels = sorted(set(heatmap_counts.values()))
+    def heat_level(count):
+        if count <= 0 or not levels:
+            return 0
+        return min(4, 1 + next((i for i,value in enumerate(levels) if count <= value), len(levels)))
+    heatmap = []
+    for offset in range(83,-1,-1):
+        day = today-timedelta(days=offset)
+        count = heatmap_counts.get(day,0)
+        heatmap.append({"date":day,"count":count,"level":heat_level(count)})
+
+    week_posts = posts_for_cards(request).filter(created__gte=week_start).annotate(
+        activity_score=Count("upvotes",distinct=True)+Count("message",distinct=True)-Count("downvotes",distinct=True)
+    ).order_by("-activity_score","-created")[:5]
+    top_authors = User.objects.annotate(
+        post_count=Count("post",filter=Q(post__created__gte=week_start),distinct=True),
+        comment_count=Count("message",filter=Q(message__created__gte=week_start),distinct=True),
+    ).annotate(activity_score=Count("post",filter=Q(post__created__gte=week_start),distinct=True)+Count("message",filter=Q(message__created__gte=week_start),distinct=True)).order_by("-activity_score","-post_count")[:5]
+    active_categories = Category.objects.annotate(post_count=Count("post",filter=Q(post__created__gte=month_start),distinct=True)).filter(post_count__gt=0).order_by("-post_count")[:5]
+
+    context = {
+        "events":page_events,"next_page":page_number+1 if len(events) > page_number*20 else None,
+        "has_next":len(events)>page_number*20,"since":newest_event.isoformat(),
+        "type_filter":type_filter,"scope":scope,"range_filter":range_filter,"q":q,
+        "anonymous_mine":anonymous_mine,
+        "stats_today":{"posts":Post.objects.filter(created__gte=today_start).count(),
+                       "comments":Message.objects.filter(created__gte=today_start).count(),
+                       "members":User.objects.filter(date_joined__gte=today_start).count()},
+        "your_stats":{
+            "posts":Post.objects.filter(created_by=request.user).count(),
+            "comments":Message.objects.filter(user=request.user).count(),
+            "karma":request.user.karma,
+        } if request.user.is_authenticated else None,
+        "heatmap":heatmap,"heat_level":heat_level,
+        "today":today,
+        "trending_posts":week_posts,"top_contributors":top_authors,"active_categories":active_categories,
+    }
+    if request.htmx and not request.htmx.boosted:
+        partial = "blogApp/partials/activity_list.html" if page_number == 1 else "blogApp/partials/activity_items_page.html"
+        return render_htmx(request, "blogApp/pages/activity.html", partial, context)
+    return render_htmx(request, "blogApp/pages/activity.html", "blogApp/partials/activity_list.html", context)
 
 
-@login_required(login_url='login')
 def upvote_post_view(request, pk):
+    if not request.user.is_authenticated:
+        if request.htmx:
+            return htmx_redirect(reverse("login") + "?next=" + request.path)
+        return redirect("login")
     post = get_object_or_404(Post, id=pk)
-    
-    # If user already downvoted, remove downvote
-    if request.user in post.downvotes.all():
+    # TODO: remove GET support in cleanup step.
+    if request.method in ("POST", "GET"):
         post.downvotes.remove(request.user)
-    
-    # Toggle upvote
-    if request.user in post.upvotes.all():
-        post.upvotes.remove(request.user)
-    else:
-        post.upvotes.add(request.user)
-    
-    return redirect('post', pk=post.id)
+        if post.upvotes.filter(pk=request.user.pk).exists():
+            post.upvotes.remove(request.user)
+        else:
+            post.upvotes.add(request.user)
+    if request.htmx:
+        post = posts_for_cards(request).get(pk=post.pk)
+        return render(request, "blogApp/partials/vote_buttons.html", {"post":post})
+    return redirect("post", pk=post.id)
 
 
-@login_required(login_url='login')
 def downvote_post_view(request, pk):
+    if not request.user.is_authenticated:
+        if request.htmx:
+            return htmx_redirect(reverse("login") + "?next=" + request.path)
+        return redirect("login")
     post = get_object_or_404(Post, id=pk)
-    
-    # If user already upvoted, remove upvote
-    if request.user in post.upvotes.all():
+    # TODO: remove GET support in cleanup step.
+    if request.method in ("POST", "GET"):
         post.upvotes.remove(request.user)
-    
-    # Toggle downvote
-    if request.user in post.downvotes.all():
-        post.downvotes.remove(request.user)
+        if post.downvotes.filter(pk=request.user.pk).exists():
+            post.downvotes.remove(request.user)
+        else:
+            post.downvotes.add(request.user)
+    if request.htmx:
+        post = posts_for_cards(request).get(pk=post.pk)
+        return render(request, "blogApp/partials/vote_buttons.html", {"post":post})
+    return redirect("post", pk=post.id)
+
+
+def toggle_bookmark_view(request, pk):
+    if not request.user.is_authenticated:
+        if request.htmx:
+            return htmx_redirect(reverse("login") + "?next=" + request.path)
+        return redirect("login")
+    if request.method != "POST":
+        return HttpResponse(status=405)
+    post = get_object_or_404(Post, pk=pk)
+    if post.bookmarks.filter(pk=request.user.pk).exists():
+        post.bookmarks.remove(request.user)
+        message = "Bookmark removed"
     else:
-        post.downvotes.add(request.user)
-    
-    return redirect('post', pk=post.id)
+        post.bookmarks.add(request.user)
+        message = "Bookmarked"
+    post = posts_for_cards(request).get(pk=post.pk)
+    response = render(request, "blogApp/partials/bookmark_button.html", {"post":post})
+    return htmx_toast(response, message)
+
+
+def search_suggest_view(request):
+    q = request.GET.get("q", "").strip()
+    if len(q) < 2:
+        return render(request, "blogApp/partials/search_results.html", {"q":"","posts":[],"categories":[],"users":[]})
+    posts = Post.objects.select_related("category").filter(
+        Q(title__icontains=q) | Q(description__icontains=q)
+    ).order_by("-created")[:5]
+    categories = Category.objects.filter(Q(name__icontains=q) | Q(description__icontains=q)).order_by("name")[:4]
+    users = User.objects.filter(Q(username__icontains=q) | Q(fullname__icontains=q)).order_by("username")[:4]
+    return render(request, "blogApp/partials/search_results.html",
+                  {"q":q,"posts":posts,"categories":categories,"users":users})
 
 
 @login_required(login_url='login')

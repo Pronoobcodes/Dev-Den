@@ -175,10 +175,17 @@ function shell() {
       }
     },
     searchKeys(event) {
+      const links = [...document.querySelectorAll('#search-results [data-search-item]')];
+      if (!links.length) return;
+      if (event.key === 'Enter') {
+        if (document.activeElement.matches('[data-search-item]')) {
+          event.preventDefault();
+          document.activeElement.click();
+        }
+        return;
+      }
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault();
-      const links = [...document.querySelectorAll('#search-results a')];
-      if (!links.length) return;
       const currentIndex = links.indexOf(document.activeElement);
       const step = event.key === 'ArrowDown' ? 1 : -1;
       const nextIndex = Math.max(0, Math.min(links.length - 1, currentIndex + step));
