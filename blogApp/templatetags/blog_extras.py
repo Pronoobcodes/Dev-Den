@@ -105,6 +105,23 @@ def category_classes(color_name, variant=None):
     return classes.get(variant, classes) if variant else classes
 
 
+@register.filter
+def category_vars(color_name):
+    variables = {
+        "blue": {"hex": "#60a5fa", "glow": "rgba(96,165,250,.12)"},
+        "violet": {"hex": "#a78bfa", "glow": "rgba(167,139,250,.12)"},
+        "emerald": {"hex": "#34d399", "glow": "rgba(52,211,153,.11)"},
+        "amber": {"hex": "#fbbf24", "glow": "rgba(251,191,36,.11)"},
+        "rose": {"hex": "#fb7185", "glow": "rgba(251,113,133,.11)"},
+        "cyan": {"hex": "#22d3ee", "glow": "rgba(34,211,238,.11)"},
+        "pink": {"hex": "#f472b6", "glow": "rgba(244,114,182,.11)"},
+        "orange": {"hex": "#fb923c", "glow": "rgba(251,146,60,.11)"},
+        "teal": {"hex": "#2dd4bf", "glow": "rgba(45,212,191,.11)"},
+        "lime": {"hex": "#a3e635", "glow": "rgba(163,230,53,.10)"},
+    }
+    return variables.get(color_name, variables["blue"])
+
+
 @register.simple_tag(takes_context=True)
 def query_replace(context, **kwargs):
     """

@@ -32,6 +32,10 @@
               '0%': { opacity: 0, transform: 'translateY(14px)' },
               '100%': { opacity: 1, transform: 'translateY(0)' }
             },
+            rise: {
+              '0%': { opacity: 0, transform: 'translateY(14px)' },
+              '100%': { opacity: 1, transform: 'translateY(0)' }
+            },
             'fade-in': { '0%': { opacity: 0 }, '100%': { opacity: 1 } },
             'slide-down': {
               '0%': { opacity: 0, transform: 'translateY(-12px)' },
@@ -53,6 +57,18 @@
               '0%': { boxShadow: '0 0 0 0 rgba(129,140,248,.45)' },
               '100%': { boxShadow: '0 0 0 8px rgba(129,140,248,0)' }
             },
+            pulseRing: {
+              '0%': { boxShadow: '0 0 0 0 rgba(129,140,248,.5)' },
+              '100%': { boxShadow: '0 0 0 8px rgba(129,140,248,0)' }
+            },
+            flash: {
+              '0%': { backgroundColor: 'rgba(99,102,241,.2)' },
+              '100%': { backgroundColor: 'transparent' }
+            },
+            bounce: {
+              '0%,100%': { transform: 'translateY(0)' },
+              '50%': { transform: 'translateY(-4px)' }
+            },
             shake: {
               '0%,100%': { transform: 'translateX(0)' },
               '25%,75%': { transform: 'translateX(-5px)' },
@@ -65,12 +81,16 @@
           },
           animation: {
             'fade-up': 'fade-up .5s ease-out both',
+            rise: 'rise .4s ease-out both',
             'fade-in': 'fade-in .3s ease-out both',
             'slide-down': 'slide-down .35s ease-out both',
             'scale-in': 'scale-in .2s ease-out both',
             shimmer: 'shimmer 1.6s linear infinite',
             float: 'float 6s ease-in-out infinite',
             'pulse-ring': 'pulse-ring 1.8s infinite',
+            ring: 'pulseRing 1.8s infinite',
+            flash: 'flash 2s ease-out',
+            bounce: 'bounce 1.6s ease-in-out infinite',
             shake: 'shake .35s ease-in-out',
             'count-up': 'count-up .45s ease-out both'
           }
@@ -78,6 +98,14 @@
       }
     };
   </script>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <script src="https://unpkg.com/lucide@0.460.0"></script>
+  <script defer src="{% static 'js/app.js' %}"></script>
+  <script defer src="https://unpkg.com/@alpinejs/collapse@3.14.0/dist/cdn.min.js"></script>
+  <script defer src="https://unpkg.com/@alpinejs/intersect@3.14.0/dist/cdn.min.js"></script>
+  <script defer src="https://unpkg.com/@alpinejs/focus@3.14.0/dist/cdn.min.js"></script>
+  <script defer src="https://unpkg.com/@alpinejs/persist@3.14.0/dist/cdn.min.js"></script>
+  <script defer src="https://unpkg.com/alpinejs@3.14.0/dist/cdn.min.js"></script>
   {% block extra_head %}{% endblock %}
 </head>
 <body
@@ -85,6 +113,8 @@
   hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
   x-data="shell()"
   @keydown.window="handleKeys($event)"
+  @htmx:after-settle.camel.window="syncActive()"
+  @htmx:pushed-into-history.camel.window="syncActive()"
   data-authenticated="{% if request.user.is_authenticated %}true{% else %}false{% endif %}"
   data-url-name="{{ request.resolver_match.url_name|default:'' }}"
   data-unread-count="{{ unread_count|default:0 }}"
@@ -120,15 +150,6 @@
       });
     </script>
   {% endif %}
-
-  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
-  <script src="https://unpkg.com/lucide@0.460.0"></script>
-  <script defer src="{% static 'js/app.js' %}"></script>
-  <script defer src="https://unpkg.com/@alpinejs/collapse@3.14.0/dist/cdn.min.js"></script>
-  <script defer src="https://unpkg.com/@alpinejs/intersect@3.14.0/dist/cdn.min.js"></script>
-  <script defer src="https://unpkg.com/@alpinejs/focus@3.14.0/dist/cdn.min.js"></script>
-  <script defer src="https://unpkg.com/@alpinejs/persist@3.14.0/dist/cdn.min.js"></script>
-  <script defer src="https://unpkg.com/alpinejs@3.14.0/dist/cdn.min.js"></script>
 
   {% block extra_scripts %}{% endblock %}
 </body>

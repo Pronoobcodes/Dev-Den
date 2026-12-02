@@ -8,7 +8,7 @@
   <p class="mx-auto mt-5 max-w-xl text-sm leading-7 text-slate-400">A home for thoughtful writing, fresh perspectives, and the people who make the internet feel human.</p>
   <form action="{% url 'home' %}" method="get" class="mx-auto mt-8 flex max-w-[580px] items-center gap-3 rounded-2xl border border-white/[.11] bg-[#11131c]/90 p-2 pl-4">
     <i data-lucide="search" class="h-4 w-4 text-indigo-300"></i>
-    <input name="q" value="{{ q }}" type="search" placeholder="Search ideas, topics, or people..." class="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none" hx-get="{% url 'home' %}" hx-trigger="keyup changed delay:300ms, search" hx-target="#post-feed" hx-push-url="true" hx-indicator="#home-search-spinner" hx-swap="innerHTML transition:true">
+    <input name="q" value="{{ q }}" type="search" placeholder="Search ideas, topics, or people..." class="filters min-w-0 flex-1 bg-transparent py-2 text-sm outline-none" hx-get="{% url 'home' %}" hx-trigger="keyup changed delay:300ms, search" hx-include=".filters" hx-target="#post-feed" hx-push-url="true" hx-indicator="#home-search-spinner" hx-swap="innerHTML transition:true">
     <span id="home-search-spinner" class="htmx-indicator"><i data-lucide="loader-circle" class="h-4 w-4 animate-spin"></i></span>
   </form>
   <div x-data="{seen:false}" x-intersect.once="seen=true" class="mx-auto mt-10 flex max-w-xl flex-wrap justify-center gap-8">
@@ -17,7 +17,7 @@
     <div><p class="text-xl font-bold" x-text="seen?{{ site_stats.categories }}:'0'">{{ site_stats.categories }}</p><p class="text-[10px] uppercase tracking-wider text-slate-500">Categories</p></div>
   </div>
 </section>
-<section class="pb-6" x-data="{filtered:{{ q|yesno:'true,false' }}||{{ category_id|yesno:'true,false' }}||{% if sort != 'newest' %}true{% else %}false{% endif %}||{% if time_filter != 'all' %}true{% else %}false{% endif %}||{{ author|yesno:'true,false' }}}">
+<section class="pb-6">
   <div class="flex items-center gap-2 overflow-x-auto">
     <select name="category" class="filters filter-select h-9 rounded-xl border border-white/[.08] bg-[#11131b] px-3 text-xs" hx-get="{% url 'home' %}" hx-include=".filters" hx-target="#post-feed" hx-push-url="true" hx-swap="innerHTML transition:true">
       <option value="">All topics</option>{% for category in categories %}<option value="{{ category.pk }}" {% if category_id == category.pk|stringformat:'s' %}selected{% endif %}>{{ category.name }}</option>{% endfor %}
@@ -31,7 +31,7 @@
     <select name="author" class="filters h-9 rounded-xl border border-white/[.08] bg-[#11131b] px-3 text-xs" hx-get="{% url 'home' %}" hx-include=".filters" hx-target="#post-feed" hx-push-url="true" hx-swap="innerHTML transition:true">
       <option value="">Any author</option>{% for author_option in author_choices %}<option value="{{ author_option.username }}" {% if author == author_option.username %}selected{% endif %}>{{ author_option.display_name }}</option>{% endfor %}
     </select>
-    <button x-show="filtered" x-cloak @click="window.location.href='{% url 'home' %}'" class="ml-auto shrink-0 text-xs text-indigo-300">Clear filters</button>
+    {% if q or category_id or sort != 'newest' or time_filter != 'all' or author %}<a href="{% url 'home' %}" hx-boost="false" class="ml-auto shrink-0 text-xs text-indigo-300">Clear filters</a>{% endif %}
   </div>
 </section>
 <section class="grid gap-7 pb-20 lg:grid-cols-[minmax(0,1.85fr)_minmax(280px,.85fr)]">

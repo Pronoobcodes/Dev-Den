@@ -289,6 +289,8 @@ def category_page_view(request):
     selected_id = request.GET.get("selected", "")
     if sort not in {"posts", "active", "alpha", "newest"}:
         sort = "posts"
+    if view_name not in {"grid", "list"}:
+        view_name = "grid"
     now = timezone.now()
     categories = Category.objects.annotate(
         post_count=Count("post", distinct=True),
@@ -316,8 +318,12 @@ def category_page_view(request):
     else:
         selected = spotlight
     selected_posts = posts_for_cards(request).filter(category=selected).order_by("-created")[:4] if selected else []
-    spotlight_posts = posts_for_cards(request).filter(category=spotlight).order_by("-created")[:3] if spotlight else []
+    spotlight_posts = list(posts_for_cards(request).filter(category=spotlight).order_by("-created")[:3]) if spotlight else []
+    for index, post in enumerate(spotlight_posts):
+        post.stack_top_px = index * 46
+        post.stack_right_px = index * 8
     context = {"categories":categories,"spotlight":spotlight,"spotlight_posts":spotlight_posts,"selected":selected,"selected_posts":selected_posts,
+               "preview_open":bool(selected_id and selected),"selected_id":selected.pk if selected_id and selected else "",
                "q":q,"sort":sort,"view":view_name,"total_posts":Post.objects.count()}
     if request.htmx and not request.htmx.boosted:
         if selected_id:
@@ -381,11 +387,15 @@ def activity_page_view(request):
         rows = model.objects.filter(**{f"{field}__gte": today_start-timedelta(days=84)}).annotate(day=TruncDate(field)).values("day").annotate(count=Count("pk"))
         for row in rows:
             heatmap_counts[row["day"]] = heatmap_counts.get(row["day"], 0) + row["count"]
-    levels = sorted(set(heatmap_counts.values()))
+    levels = sorted(value for value in heatmap_counts.values() if value > 0)
+    quartiles = [
+        levels[max(0, (len(levels) * quartile + 3) // 4 - 1)]
+        for quartile in (1, 2, 3)
+    ] if levels else []
     def heat_level(count):
-        if count <= 0 or not levels:
+        if count <= 0 or not quartiles:
             return 0
-        return min(4, 1 + next((i for i,value in enumerate(levels) if count <= value), len(levels)))
+        return 1 + sum(count > threshold for threshold in quartiles)
     heatmap = []
     for offset in range(83,-1,-1):
         day = today-timedelta(days=offset)
@@ -405,6 +415,7 @@ def activity_page_view(request):
         "events":page_events,"next_page":page_number+1 if len(events) > page_number*20 else None,
         "has_next":len(events)>page_number*20,"since":newest_event.isoformat(),
         "type_filter":type_filter,"scope":scope,"range_filter":range_filter,"q":q,
+        "activity_types":(("all","All"),("posts","Posts"),("comments","Comments"),("members","Members")),
         "anonymous_mine":anonymous_mine,
         "stats_today":{"posts":Post.objects.filter(created__gte=today_start).count(),
                        "comments":Message.objects.filter(created__gte=today_start).count(),

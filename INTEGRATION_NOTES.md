@@ -722,3 +722,19 @@ This foundation milestone does not migrate the individual V0 content pages or ad
 - V0 category sparkline is omitted because no safe grouped per-category 7-day series could be retained with a single grouped query.
 - The temporary `seed_demo` command remains for browser verification and must be removed in cleanup.
 - Vote views still accept GET for legacy compatibility; remove GET support in cleanup.
+
+---
+
+## Follow-up: Navbar active state and V0 conversion rules
+
+### Changes
+- The shared navbar now marks Home, Categories, Activity, or Messages from the exact route name; desktop and mobile links expose matching `aria-current="page"` states. Unmapped routes stay inactive.
+- The sliding pill measures the server-marked desktop link on startup, resize, and HTMX boosted navigation. Mixed-case HTMX events are handled with Alpine's `.camel` modifier, and private-message path matching excludes other `/messages/...` endpoints.
+- Shared scripts now load from `<head>` rather than being re-executed with boosted body content. Alpine's mutation observer initializes swapped markup; explicit `initTree` was removed after it duplicated the footer's `x-for` sections.
+- Categories and Activity use server-backed filters and page data. Category previews load through HTMX and close with Escape or the close button. The activity poll uses the Pause button's `aria-pressed` state.
+- Added the requested category color-variable palette and activity event colors, server-rendered event staggering, and missing page styles/animation definitions. Home, Categories, and Activity templates contain no v0 standalone shell, remote image references, or demo-only client data.
+
+### Verification
+- Added navbar route tests covering Home, Categories, Activity, Inbox, private messages, and unmapped routes; added coverage for all ten category color-variable values.
+- Targeted tests: 13 passed. Full suite: 45 passed, 4 skipped. `manage.py check` and `git diff --check` passed.
+- Browser verification: Home, Categories, and Activity checked at desktop and mobile widths. The active pill matched the active link after boosted navigation and resize; mobile active links matched; category preview opened and cleared on Escape; Activity Pause set `aria-pressed="true"`.

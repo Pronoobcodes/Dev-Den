@@ -1,15 +1,17 @@
 {% load blog_extras %}
 <div id="category-grid" class="{% if view == 'list' %}grid grid-cols-1{% else %}grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4{% endif %} gap-3">
 {% for category in categories %}
-<article class="glass card cursor-pointer rounded-2xl p-4" hx-get="{% url 'categories' %}?selected={{ category.pk }}" hx-target="#category-preview" hx-swap="innerHTML" {% if selected.pk == category.pk %}aria-current="true"{% endif %}>
+{% with vars=category.color|category_vars %}
+<article class="category-card card glass cursor-pointer rounded-2xl p-4" tabindex="0" role="button" aria-label="Explore {{ category.name }}, {{ category.post_count }} posts" style="--accent:{{ vars.hex }};--accent-glow:{{ vars.glow }};--accent-border:{{ vars.hex }}66" hx-get="{% url 'categories' %}?selected={{ category.pk }}" hx-include=".cat-filters" hx-target="#category-preview-content" hx-swap="innerHTML" {% if selected.pk == category.pk %}aria-current="true"{% endif %} @keydown.enter.prevent="$el.click()" @keydown.space.prevent="$el.click()">
   <div class="flex items-start justify-between">
     <span class="grid h-11 w-11 place-items-center rounded-xl {{ category.color|category_classes:'pill' }}"><i data-lucide="{{ category.icon|default:'hash' }}" class="h-5 w-5"></i></span>
   </div>
   <h3 class="mt-4 text-sm font-semibold">{{ category.name }}</h3>
   <p class="mt-1.5 min-h-[38px] text-[10px] leading-[18px] text-slate-500">{{ category.description|default:'A community topic.' }}</p>
   <div class="mt-4 flex gap-3 border-t border-white/[.06] pt-3 text-[9px] text-slate-500"><span><b class="text-slate-300">{{ category.post_count }}</b> posts</span><span><b class="text-slate-300">{{ category.contributor_count }}</b> contributors</span></div>
-  <a href="{% url 'home' %}?category={{ category.pk }}" class="mt-3 flex items-center justify-end gap-1 text-[9px] text-slate-500 hover:text-white" hx-boost="false">Explore <i data-lucide="arrow-right" class="h-3 w-3"></i></a>
+  <a href="{% url 'home' %}?category={{ category.pk }}" class="mt-3 flex items-center justify-end gap-1 text-[9px] text-slate-500 hover:text-white" hx-boost="false" @click.stop>Explore <i data-lucide="arrow-right" class="h-3 w-3"></i></a>
 </article>
+{% endwith %}
 {% empty %}
 <div class="glass col-span-full rounded-2xl p-8 text-center text-sm text-slate-400">No categories match.</div>
 {% endfor %}

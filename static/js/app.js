@@ -111,14 +111,7 @@ function shell() {
       { name: 'Messages', label: 'Messages', href: urls.inbox }
     ],
     init() {
-      const nameByUrl = {
-        home: 'Home',
-        categories: 'Categories',
-        'activity-page': 'Activity',
-        inbox: 'Messages',
-        'private-messages': 'Messages'
-      };
-      this.active = nameByUrl[data.urlName] || '';
+      this.active = this.$el.querySelector('[data-nav-list="desktop"] [aria-current="page"]')?.dataset.navName || '';
       Alpine.store('unread').count = Number(data.unreadCount) || 0;
       this.$watch('active', () => this.$nextTick(() => this.measureActive()));
 
@@ -136,9 +129,25 @@ function shell() {
         if (window.lucide) window.lucide.createIcons();
       });
     },
+    syncActive() {
+      const routes = {
+        '/': 'Home',
+        '/categories/': 'Categories',
+        '/activity-page/': 'Activity',
+        '/messages/': 'Messages'
+      };
+      const path = window.location.pathname;
+      const pathSegments = path.split('/').filter(Boolean);
+      const isPrivateMessages = pathSegments.length === 2 && pathSegments[0] === 'messages';
+      this.active = routes[path] || (isPrivateMessages ? 'Messages' : '');
+      this.$nextTick(() => this.measureActive());
+    },
     measureActive() {
-      const link = this.$el.querySelector(`nav a[data-nav-name="${this.active}"]`);
-      if (!link) return;
+      const link = this.$el.querySelector('[data-nav-list="desktop"] a[data-nav-name][aria-current="page"]');
+      if (!link) {
+        this.pillVisible = false;
+        return;
+      }
       const nav = link.parentElement.getBoundingClientRect();
       const rect = link.getBoundingClientRect();
       this.pillLeft = rect.left - nav.left;
@@ -245,7 +254,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.body.addEventListener('htmx:afterSwap', (event) => {
-      if (window.Alpine && event.detail.target) window.Alpine.initTree(event.detail.target);
       if (window.lucide) window.lucide.createIcons();
     });
 
