@@ -14,9 +14,17 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.conf import settings
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
 from django.templatetags.static import static
 from .models import Post, Category, Message, User
 from chat.models import PrivateMessage
+from .messaging import (
+    conversation_list,
+    message_payloads,
+    private_room_name,
+    thread_context,
+)
 from .forms import (
     CommentForm,
     EmailLoginForm,
@@ -32,6 +40,23 @@ from .queries import posts_for_cards
 from .activity import build_activity_feed, build_profile_activity, build_profile_heatmap
 from .htmx_utils import render_htmx, htmx_toast, htmx_redirect
 # Create your views here.
+
+
+def _chat_config(current_user, other=None):
+    chat_user = other if other and other.pk != current_user.pk else None
+    return {
+        "current_user_id": current_user.pk,
+        "current_username": current_user.username,
+        "other_user_id": chat_user.pk if chat_user else None,
+        "other_username": chat_user.username if chat_user else "",
+        "other_name": chat_user.display_name if chat_user else "",
+        "other_avatar": chat_user.avatar_url if chat_user else "",
+        "socket_path": f"/ws/pm/{chat_user.username}/" if chat_user else "",
+        "send_url": (
+            reverse("send-private-message", args=[chat_user.username])
+            if chat_user else ""
+        ),
+    }
 
 
 def register_view(request):
@@ -905,35 +930,142 @@ def search_suggest_view(request):
 
 
 @login_required(login_url='login')
+@require_GET
 def private_messages_view(request, username):
-    other = get_object_or_404(User, username=username)
-    if request.user == other:
-        # show user's inbox
-        chat_messages = []
-        return render(request, 'blogApp/private_chat.html', {'other': other, 'chat_messages': chat_messages})
+    other = get_object_or_404(User, username=username, is_active=True)
+    before = request.GET.get("before")
+    if before:
+        try:
+            before = int(before)
+        except (TypeError, ValueError):
+            before = None
+        if before is not None and before <= 0:
+            before = None
+    else:
+        before = None
+    unread_marker = request.GET.get("unread_marker")
+    try:
+        unread_marker = int(unread_marker)
+    except (TypeError, ValueError):
+        unread_marker = None
 
-    # load messages between request.user and other
-    chat_messages = PrivateMessage.objects.filter(
-        (Q(sender=request.user) & Q(recipient=other)) |
-        (Q(sender=other) & Q(recipient=request.user))
-    ).order_by('created')
+    if other.pk == request.user.pk:
+        thread = {
+            "messages": [],
+            "day_groups": [],
+            "has_more": False,
+            "first_unread_id": None,
+            "oldest_message_id": None,
+        }
+    else:
+        thread = thread_context(
+            request.user,
+            other,
+            before=before,
+            first_unread_id=unread_marker if before is not None else None,
+        )
+        if before is None and thread["first_unread_id"] is not None:
+            PrivateMessage.objects.filter(
+                sender=other,
+                recipient=request.user,
+                read=False,
+            ).update(read=True)
 
-    # Mark messages as read
-    PrivateMessage.objects.filter(recipient=request.user, sender=other, read=False).update(read=True)
-
-    return render(request, 'blogApp/private_chat.html', {'other': other, 'chat_messages': chat_messages})
+    q = request.GET.get("q", "").strip()
+    conversation_filter = request.GET.get("filter", "all")
+    if conversation_filter not in {"all", "unread"}:
+        conversation_filter = "all"
+    conversations = conversation_list(
+        request.user,
+        q=q,
+        unread_only=conversation_filter == "unread",
+    )
+    context = {
+        "other": other,
+        "current_user": request.user,
+        "thread": thread,
+        "conversations": conversations,
+        "q": q,
+        "filter": conversation_filter,
+        "chat_config": _chat_config(request.user, other),
+    }
+    if before is not None:
+        return render_htmx(
+            request,
+            "blogApp/pages/messages.html",
+            "blogApp/partials/chat_messages_page.html",
+            context,
+        )
+    return render_htmx(
+        request,
+        "blogApp/pages/messages.html",
+        "blogApp/partials/chat_thread_response.html",
+        context,
+    )
 
 
 @login_required(login_url='login')
 @require_POST
 def send_private_message_view(request, username):
-    other = get_object_or_404(User, username=username)
+    other = get_object_or_404(User, username=username, is_active=True)
     body = request.POST.get('body', '').strip()
-    if body:
-        pm = PrivateMessage.objects.create(sender=request.user, recipient=other, body=body)
-        # If AJAX, return JSON
+    if other.pk == request.user.pk or not body or len(body) > 2000:
         if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-            return JsonResponse({'ok': True, 'id': pm.id, 'body': pm.body, 'sender': pm.sender.username, 'created': pm.created.isoformat()})
+            return JsonResponse(
+                {"ok": False, "error": "Invalid message."},
+                status=400,
+            )
+        if request.htmx and not request.htmx.boosted:
+            return render_htmx(
+                request,
+                "blogApp/pages/messages.html",
+                "blogApp/partials/chat_message_error.html",
+                {"error": "Message must be 1-2000 characters."},
+                status=400,
+            )
+        messages.error(request, "Message must be 1-2000 characters.")
+        return redirect("private-messages", username=other.username)
+
+    pm = PrivateMessage.objects.create(
+        sender=request.user,
+        recipient=other,
+        body=body,
+    )
+    pm.local_time = timezone.localtime(pm.created).strftime("%H:%M")
+    pm.show_avatar = False
+    message_event, notification = message_payloads(pm)
+    channel_layer = get_channel_layer()
+    async_to_sync(channel_layer.group_send)(
+        private_room_name(request.user.pk, other.pk),
+        {"type": "private_message", **message_event},
+    )
+    async_to_sync(channel_layer.group_send)(
+        f"user_{other.pk}",
+        {"type": "message_notification", "payload": notification},
+    )
+
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        return JsonResponse({
+            'ok': True,
+            'id': pm.id,
+            'body': pm.body,
+            'sender': pm.sender.username,
+            'created': pm.created.isoformat(),
+        })
+
+    if request.htmx and not request.htmx.boosted:
+        return render_htmx(
+            request,
+            "blogApp/pages/messages.html",
+            "blogApp/partials/chat_message_response.html",
+            {
+                "other": other,
+                "message": pm,
+                "current_user": request.user,
+                "conversations": conversation_list(request.user),
+                "chat_config": _chat_config(request.user, other),
+            },
+        )
     return redirect('private-messages', username=other.username)
 
 
@@ -941,29 +1073,54 @@ def send_private_message_view(request, username):
 
 @login_required(login_url='login')
 def inbox(request):
-    user = request.user
-    
-    contacts = User.objects.filter(
-        Q(private_sent_messages__recipient=user) | Q(private_received_messages__sender=user)
-    ).distinct()
-    
-    conversations = []
-    for contact in contacts:
-        last_msg = PrivateMessage.objects.filter(
-            Q(sender=user, recipient=contact) |
-            Q(sender=contact, recipient=user)
-        ).order_by('-created').first()
-        
-        if last_msg:
-            conversations.append({
-                'user': contact,
-                'last_message': last_msg.body,
-                'last_time': last_msg.created,
-            })
-    
-    conversations.sort(key=lambda x: x['last_time'], reverse=True)
+    q = request.GET.get("q", "").strip()
+    conversation_filter = request.GET.get("filter", "all")
+    if conversation_filter not in {"all", "unread"}:
+        conversation_filter = "all"
+    context = {
+        "other": None,
+        "current_user": request.user,
+        "conversations": conversation_list(
+            request.user,
+            q=q,
+            unread_only=conversation_filter == "unread",
+        ),
+        "thread": {
+            "messages": [],
+            "day_groups": [],
+            "has_more": False,
+            "first_unread_id": None,
+            "oldest_message_id": None,
+        },
+        "chat_config": _chat_config(request.user),
+        "q": q,
+        "filter": conversation_filter,
+    }
+    return render_htmx(
+        request,
+        "blogApp/pages/messages.html",
+        "blogApp/partials/conversation_list.html",
+        context,
+    )
 
-    return render(request, 'blogApp/inbox.html', {'conversations': conversations})
+
+@login_required(login_url='login')
+@require_GET
+def people_search_view(request):
+    query = request.GET.get("q", "").strip()
+    people = User.objects.none()
+    if len(query) >= 2:
+        people = User.objects.filter(is_active=True).exclude(
+            pk=request.user.pk
+        ).filter(
+            Q(username__icontains=query) | Q(fullname__icontains=query)
+        ).order_by("username")[:8]
+    return render_htmx(
+        request,
+        "blogApp/partials/people_results.html",
+        "blogApp/partials/people_results.html",
+        {"people": people, "q": query},
+    )
 
 
 # TEMPORARY: UI kit for foundation testing (remove in cleanup phase)

@@ -14,6 +14,7 @@ urlpatterns = [
     path('post/<int:pk>/', views.post_view, name='post'),
     path('profile/<int:pk>/', views.profile_view, name='profile'),
     path('messages/', views.inbox, name='inbox'),
+    path('messages/people-search/', views.people_search_view, name='people-search'),
     path('messages/<str:username>/', views.private_messages_view, name='private-messages'),
     path('messages/<str:username>/send/', views.send_private_message_view, name='send-private-message'),
     path('login/', views.login_view, name='login'),

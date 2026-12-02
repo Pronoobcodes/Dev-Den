@@ -1,0 +1,10 @@
+{% for conversation in conversations %}
+  {% include "blogApp/partials/conversation_item.html" %}
+{% empty %}
+  <div class="px-4 py-12 text-center">
+    <i data-lucide="messages-square" class="mx-auto h-12 w-12 text-indigo-300/40"></i>
+    <p class="mt-4 text-sm font-semibold text-slate-300">No conversations yet</p>
+    <p class="mt-1 text-[10px] text-slate-600">Start a conversation with someone in the community.</p>
+    <button type="button" @click="openPeopleSearch()" class="mt-4 inline-flex rounded-xl bg-indigo-500/15 px-3 py-2 text-[10px] text-indigo-300">Find people to message</button>
+  </div>
+{% endfor %}

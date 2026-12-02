@@ -285,8 +285,17 @@ function connectNotifications() {
   notificationSocket.onmessage = (event) => {
     try {
       const data = JSON.parse(event.data);
-      Alpine.store('toasts').add('info', `${data.sender || 'New message'}: ${data.message}`);
-      Alpine.store('unread').increment();
+      const notification = new CustomEvent('chat:notification', {
+        cancelable: true,
+        detail: data
+      });
+      window.dispatchEvent(notification);
+      if (!notification.defaultPrevented) {
+        const sender = data.sender_name || data.sender || 'New message';
+        const message = data.preview || data.message || '';
+        Alpine.store('toasts').add('info', `${sender}: ${message}`);
+        Alpine.store('unread').increment();
+      }
     } catch (error) {
       console.error('Failed to parse notification:', error);
     }

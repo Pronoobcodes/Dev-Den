@@ -1,71 +1,16 @@
 import json
 import logging
-import re
 import time
-from urllib.parse import urlsplit
 
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
 from django.contrib.auth import get_user_model
 from django.db.models import Max
-from django.urls import reverse
-from django.utils.html import strip_tags
 from chat.models import PrivateMessage
+from blogApp.messaging import message_payloads, private_room_name
 
 
 logger = logging.getLogger(__name__)
-from django.contrib.auth import get_user_model
-
-
-
-
-# class ChatConsumer(AsyncWebsocketConsumer):
-#     async def connect(self):
-#         self.room_name = self.scope['url_route']['kwargs']['room_name']
-#         self.room_group_name = f'chat_{self.room_name}'
-
-#         # Join room group
-#         await self.channel_layer.group_add(
-#             self.room_group_name,
-#             self.channel_name
-#         )
-
-#         await self.accept()
-
-#     async def disconnect(self, close_code):
-#         # Leave room group
-#         await self.channel_layer.group_discard(
-#             self.room_group_name,
-#             self.channel_name
-#         )
-
-#     # Receive message from WebSocket
-#     async def receive(self, text_data):
-#         data = json.loads(text_data)
-#         message = data.get('message', '')
-#         username = data.get('username', 'Anonymous')
-
-#         # Send message to room group
-#         await self.channel_layer.group_send(
-#             self.room_group_name,
-#             {
-#                 'type': 'chat_message',
-#                 'message': message,
-#                 'username': username,
-#             }
-#         )
-
-#     # Receive message from room group
-#     async def chat_message(self, event):
-#         message = event['message']
-#         username = event['username']
-
-#         # Send message to WebSocket
-#         await self.send(text_data=json.dumps({
-#             'message': message,
-#             'username': username,
-#         }))
-
 
 class PrivateChatConsumer(AsyncWebsocketConsumer):
     CLOSE_ANONYMOUS = 4401
@@ -94,8 +39,7 @@ class PrivateChatConsumer(AsyncWebsocketConsumer):
             return
 
         self.other_user_id = other["id"]
-        lower_id, higher_id = sorted((self.user_id, self.other_user_id))
-        self.room_group_name = f"pm_{lower_id}_{higher_id}"
+        self.room_group_name = private_room_name(self.user_id, self.other_user_id)
         self._joined_room = False
         self._rate_limit_tokens = 10.0
         self._rate_limit_updated_at = time.monotonic()
@@ -286,34 +230,7 @@ class PrivateChatConsumer(AsyncWebsocketConsumer):
             recipient=recipient,
             body=body,
         )
-        created = saved.created.isoformat()
-        message = {
-            "message": saved.body,
-            "sender": sender.username,
-            "id": saved.pk,
-            "sender_id": sender.pk,
-            "body": saved.body,
-            "created": created,
-        }
-        preview = re.sub(r"\s+", " ", strip_tags(saved.body)).strip()[:80]
-        avatar_url = sender.avatar_url
-        parsed_avatar_url = urlsplit(avatar_url)
-        sender_avatar = parsed_avatar_url.path
-        if not sender_avatar.startswith("/"):
-            sender_avatar = f"/{sender_avatar.lstrip('/')}"
-        notification = {
-            "message": saved.body,
-            "sender": sender.username,
-            "type": "message",
-            "id": saved.pk,
-            "sender_id": sender.pk,
-            "sender_name": sender.display_name,
-            "sender_avatar": sender_avatar,
-            "preview": preview,
-            "created": created,
-            "thread_url": reverse("private-messages", args=[sender.username]),
-        }
-        return message, notification
+        return message_payloads(saved)
 
     @database_sync_to_async
     def _update_unread_messages(self):

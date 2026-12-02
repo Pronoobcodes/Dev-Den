@@ -1,0 +1,76 @@
+{% extends "blogApp/base.html" %}
+{% load static %}
+
+{% block title %}Messages — DevBlog{% endblock %}
+{% block main_class %}mx-auto min-h-[calc(100vh-7rem)] max-w-6xl px-3 pb-6 pt-4 sm:px-5{% endblock %}
+
+{% block content %}
+<div id="messages-app" x-data="chatPage()">
+  <div id="messages-shell" class="glass relative mx-auto flex h-[calc(100dvh-8rem)] min-h-[540px] max-h-[900px] overflow-hidden rounded-3xl border border-white/[.1] shadow-[0_25px_100px_rgba(55,50,170,.1)]{% if not other %} show-list{% endif %}">
+    <aside class="shell-list w-full shrink-0 flex-col border-r border-white/[.07] md:w-[320px] lg:w-[360px]">
+      <div class="flex items-center justify-between px-5 pb-4 pt-5">
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold tracking-[-.04em]">Messages</h1>
+            {% if unread_count %}
+              <span class="rounded-full bg-indigo-500/20 px-2 py-0.5 text-[10px] font-semibold text-indigo-200">{{ unread_count }} unread</span>
+            {% endif %}
+          </div>
+          <p class="mt-1 text-[10px] text-slate-500">Your conversations, all in one place</p>
+        </div>
+        <button @click="openPeopleSearch()" class="grid h-9 w-9 place-items-center rounded-xl border border-white/[.09] bg-white/[.03] text-slate-300 transition hover:border-indigo-400/30 hover:text-white" aria-label="New message">
+          <i data-lucide="square-pen" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <form id="conversation-filters" class="px-4" hx-get="{% url 'inbox' %}" hx-trigger="input changed delay:300ms from:#conversation-query, change from:input[name=filter]" hx-target="#conversation-list" hx-swap="innerHTML">
+        <label class="sr-only" for="conversation-query">Search conversations</label>
+        <div class="relative">
+          <i data-lucide="search" class="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500"></i>
+          <input id="conversation-query" name="q" type="search" value="{{ q }}" placeholder="Search conversations" class="h-10 w-full rounded-xl border border-white/[.07] bg-black/20 pl-9 pr-9 text-xs text-slate-200 outline-none placeholder:text-slate-600 focus:border-indigo-400/30">
+        </div>
+        <fieldset class="relative mx-0 mt-4 flex rounded-xl border border-white/[.06] bg-white/[.025] p-1">
+          <legend class="sr-only">Conversation filter</legend>
+          <label class="flex-1 cursor-pointer rounded-lg py-2 text-center text-[10px] has-[:checked]:bg-white/[.08] has-[:checked]:text-white">
+            <input class="sr-only" type="radio" name="filter" value="all" {% if filter != "unread" %}checked{% endif %}>
+            All
+          </label>
+          <label class="flex-1 cursor-pointer rounded-lg py-2 text-center text-[10px] has-[:checked]:bg-white/[.08] has-[:checked]:text-white">
+            <input class="sr-only" type="radio" name="filter" value="unread" {% if filter == "unread" %}checked{% endif %}>
+            Unread
+          </label>
+        </fieldset>
+      </form>
+
+      <div id="conversation-list" class="scrollbar-thin flex-1 overflow-y-auto px-2 pb-3 pt-3">
+        {% include "blogApp/partials/conversation_list.html" %}
+      </div>
+      <div class="border-t border-white/[.06] px-4 py-3 text-[9px] text-slate-600">
+        <span>Private conversations</span>
+      </div>
+    </aside>
+
+    {% include "blogApp/partials/chat_thread_panel.html" %}
+  </div>
+
+  <div x-cloak x-show="peopleSearchOpen" x-transition.opacity class="fixed inset-0 z-[90] grid place-items-start bg-black/70 px-4 pt-[12vh] backdrop-blur-sm" @click.self="closePeopleSearch()" @keydown.escape.window="closePeopleSearch()">
+    <section class="glass w-full max-w-lg rounded-2xl p-4 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="people-search-title" x-trap.noscroll="peopleSearchOpen">
+      <div class="flex items-center justify-between">
+        <h2 id="people-search-title" class="text-sm font-semibold">Start a conversation</h2>
+        <button @click="closePeopleSearch()" class="rounded-lg p-2 text-slate-500 hover:bg-white/[.05] hover:text-white" aria-label="Close people search">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+      <label class="sr-only" for="people-search-query">Search people</label>
+      <input id="people-search-query" name="q" type="search" autocomplete="off" placeholder="Search by name or username" class="mt-4 h-11 w-full rounded-xl border border-white/[.08] bg-black/20 px-3 text-xs outline-none focus:border-indigo-400/30" hx-get="{% url 'people-search' %}" hx-trigger="keyup changed delay:250ms" hx-target="#people-results">
+      <div id="people-results" class="mt-3 max-h-[50vh] overflow-y-auto">
+        <p class="py-6 text-center text-xs text-slate-500">Enter at least two characters to find people.</p>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/chat.js' %}"></script>
+{% endblock %}

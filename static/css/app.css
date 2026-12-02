@@ -386,6 +386,54 @@ body:before {
   100% { opacity: 1; transform: translateY(0); }
 }
 
+/* Messaging page */
+.shell-list,
+.shell-thread {
+  display: flex;
+}
+
+.scrollbar-thin {
+  scrollbar-color: rgba(148, 163, 184, 0.18) transparent;
+  scrollbar-width: thin;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 5px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 9px;
+}
+
+.bubble-in {
+  animation: rise 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.chat-message-body {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 767px) {
+  .shell-list,
+  .shell-thread {
+    display: none;
+  }
+
+  .show-list .shell-list {
+    display: flex;
+  }
+
+  .show-list .shell-thread {
+    display: none;
+  }
+
+  .show-thread .shell-thread {
+    display: flex;
+  }
+}
+
 @keyframes fade-up {
   0% { opacity: 0; transform: translateY(14px); }
   100% { opacity: 1; transform: translateY(0); }

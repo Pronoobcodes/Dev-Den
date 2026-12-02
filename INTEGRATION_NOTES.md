@@ -785,3 +785,24 @@ This foundation milestone does not migrate the individual V0 content pages or ad
 - Auth/profile tests: 28 passed. Full suite: 94 passed, 4 skipped. `manage.py check`, `makemigrations --check --dry-run`, `collectstatic --noinput --dry-run`, and `git diff --check` passed.
 - Browser: registration and logout worked; settings and profile pages rendered at desktop and 390px mobile widths without horizontal overflow; the profile Activity tab updated through HTMX. The temporary browser account was removed.
 - Existing Tailwind CDN warning and a 404 resource warning remain visible in the browser console; no new application runtime error was observed.
+
+## Pages 4: Inbox and Private Messaging migrated (2026-12-02)
+
+### Changes
+- Replaced the inbox and private-chat pages with a shared server-rendered messaging page. Conversation search and unread filtering use HTMX; people search returns up to eight active accounts after a two-character query.
+- Conversation summaries are built with bounded queries. Threads render the latest 50 messages chronologically, retain the first-unread marker while paging older messages, and mark incoming messages read when the thread opens.
+- Added `people-search/` and an HTTP send fallback at `messages/<username>/send/`. The fallback supports HTMX responses and preserves the legacy JSON response fields `ok`, `id`, `body`, `sender`, and `created`.
+- WebSocket message frames accept `{ "type": "message", "message": "...", "client_id": "..." }` (the legacy `{ "message": "..." }` shape also works); read frames use `{ "type": "read" }`. Message broadcasts include the saved message ID and timestamp, and the sender's matching `client_id` reconciles optimistic UI messages.
+- Read broadcasts carry the reader ID and `up_to` message ID. Notifications are sent to the recipient's user group; the active thread can consume its own notification to avoid duplicate rendering and unread increments.
+- Connections require authentication, an active other account, and a distinct recipient. Invalid payloads return structured error frames; message bodies are limited to 2,000 characters and sending is rate-limited.
+- Added a reconnecting browser client, safe message DOM rendering, older-message paging, unread badge OOB updates, and desktop/mobile conversation navigation.
+
+### Verification
+- Messaging page, query, and consumer tests were added. The full suite passed: 109 tests, 4 skipped; Django checks and JavaScript syntax checks passed.
+- Browser verification covered unread filtering, people search, one-time WebSocket send and persistence after reload, and mobile list/thread navigation. No application page errors were observed; the existing Tailwind CDN production warning remains.
+- Recorded `messages-real-chat.webm` in the session artifacts folder. It demonstrates opening a conversation, sending a persisted message, and switching between the list and thread at mobile width.
+
+### Remaining migration work
+- The legacy inbox/private-chat templates and old private-chat script remain until the final cleanup phase.
+- The temporary browser database and server are isolated from the tracked development database and should be removed after browser verification.
+- Existing project cleanup items remain: the temporary `seed_demo` command, old frontend assets/templates, and the tracked `staticfiles/` output. Do not remove them before the cleanup phase.

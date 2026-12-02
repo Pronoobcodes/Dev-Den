@@ -14,7 +14,7 @@
       <a href="{% url 'activity-page' %}" data-nav-name="Activity" data-nav-group="desktop" @mouseenter="movePill($event)" @focus="movePill($event)" @click="active='Activity'" class="relative flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs transition" :class="active==='Activity'?'text-white':'text-slate-400 hover:text-slate-100'" {% if request.resolver_match.url_name == 'activity-page' %}aria-current="page"{% endif %}>Activity</a>
       <a href="{% url 'inbox' %}" data-nav-name="Messages" data-nav-group="desktop" @mouseenter="movePill($event)" @focus="movePill($event)" @click="active='Messages'" class="relative flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs transition" :class="active==='Messages'?'text-white':'text-slate-400 hover:text-slate-100'" {% if request.resolver_match.url_name == 'inbox' or request.resolver_match.url_name == 'private-messages' %}aria-current="page"{% endif %}>
         Messages
-        <span x-show="loggedIn&&unread>0" x-text="unread" class="relative rounded-full bg-indigo-500/20 px-1.5 py-0.5 text-[9px] text-indigo-200">{{ unread_count }}</span>
+        <span id="nav-unread-desktop" x-show="loggedIn&&unread>0" x-text="unread" class="relative rounded-full bg-indigo-500/20 px-1.5 py-0.5 text-[9px] text-indigo-200">{{ unread_count }}</span>
       </a>
     </div>
 
@@ -32,7 +32,7 @@
           </a>
           <a href="{% url 'inbox' %}" class="btn-ghost relative grid h-9 w-9 place-items-center rounded-xl sm:hidden" aria-label="Messages">
             <i data-lucide="message-circle" class="h-4 w-4"></i>
-            <span x-show="unread>0" class="absolute right-1 top-1 h-2 w-2 rounded-full bg-indigo-400" :aria-label="unread + ' unread messages'" aria-label="{{ unread_count }} unread messages"></span>
+            <span id="nav-unread-mobile" x-show="unread>0" x-text="unread" class="absolute -right-1 -top-1 min-w-4 rounded-full bg-indigo-500 px-1 text-center text-[8px] text-white" :aria-label="unread + ' unread messages'" aria-label="{{ unread_count }} unread messages"></span>
           </a>
           <div class="relative">
             <button @click="avatarOpen=!avatarOpen" class="rounded-full ring-2 ring-transparent transition hover:ring-indigo-400/50" aria-label="Open account menu" :aria-expanded="avatarOpen">
@@ -92,7 +92,7 @@
     <a href="{% url 'activity-page' %}" data-nav-name="Activity" data-nav-group="mobile" @click="active='Activity';mobileOpen=false;document.body.style.overflow=''" class="flex items-center justify-between rounded-xl px-3 py-3 text-xs" :class="active==='Activity'?'bg-indigo-500/10 text-indigo-200':'text-slate-300'" {% if request.resolver_match.url_name == 'activity-page' %}aria-current="page"{% endif %}>Activity</a>
     <a href="{% url 'inbox' %}" data-nav-name="Messages" data-nav-group="mobile" @click="active='Messages';mobileOpen=false;document.body.style.overflow=''" class="flex items-center justify-between rounded-xl px-3 py-3 text-xs" :class="active==='Messages'?'bg-indigo-500/10 text-indigo-200':'text-slate-300'" {% if request.resolver_match.url_name == 'inbox' or request.resolver_match.url_name == 'private-messages' %}aria-current="page"{% endif %}>
       Messages
-      <span x-show="loggedIn&&unread>0" x-text="unread" class="rounded-full bg-indigo-500/20 px-2 py-0.5 text-[9px] text-indigo-200">{{ unread_count }}</span>
+      <span id="nav-unread-mobile-menu" x-show="loggedIn&&unread>0" x-text="unread" class="rounded-full bg-indigo-500/20 px-2 py-0.5 text-[9px] text-indigo-200">{{ unread_count }}</span>
     </a>
     {% if not request.user.is_authenticated %}
       <div class="mt-2 grid grid-cols-2 gap-2 border-t border-white/[.06] pt-3">
