@@ -1,7 +1,7 @@
 {% extends "blogApp/base.html" %}
 {% load blog_extras %}
 
-{% block title %}{{ post.title }} — DevBlog{% endblock %}
+{% block title %}{{ post.title }} DevBlog{% endblock %}
 
 {% block content %}
 <div class="relative" data-post-title="{{ post.title }}" data-delete-url="{% url 'delete-post' post.pk %}" x-data="postDetail()">

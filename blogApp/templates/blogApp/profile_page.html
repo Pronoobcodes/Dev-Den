@@ -1,7 +1,7 @@
 {% extends "blogApp/base.html" %}
 {% load blog_extras %}
 
-{% block title %}{{ profile_user.display_name }} — DevBlog{% endblock %}
+{% block title %}{{ profile_user.display_name }} DevBlog{% endblock %}
 
 {% block content %}
 <div class="space-y-5" x-data="profilePage()" data-active-tab="{{ active_tab }}" @htmx:after-settle.camel.window="syncTab()" @popstate.window="syncTab()" @resize.window="$nextTick(() => positionIndicator())">

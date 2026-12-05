@@ -1,0 +1,15 @@
+{% extends "blogApp/base.html" %}
+{% block title %}Page not found DevBlog{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-lg py-16 text-center">
+  <p class="text-xs font-semibold uppercase tracking-[.2em] text-indigo-300">404</p>
+  <h1 class="mt-3 text-3xl font-bold tracking-[-.04em] text-white">Page not found</h1>
+  <p class="mt-3 text-xs leading-5 text-slate-400">
+    The page you are looking for does not exist or may have been moved.
+  </p>
+  <div class="mt-6 flex justify-center gap-3">
+    <a href="{% url 'home' %}" class="btn-primary rounded-xl px-4 py-2.5 text-xs font-semibold">Go home</a>
+    <a href="{% url 'categories' %}" class="btn-ghost rounded-xl px-4 py-2.5 text-xs">Browse categories</a>
+  </div>
+</div>
+{% endblock %}
