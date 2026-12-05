@@ -3,7 +3,7 @@ import os
 import pathlib
 import subprocess
 import sys
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from blogApp.models import Category, Post, User
 
@@ -80,6 +80,7 @@ class DeploySettingsSubprocessTests(SimpleTestCase):
             self.assertIn(cmd, text)
 
 
+@override_settings(STORAGES={"staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}})
 class HealthzAndFallbackTests(TestCase):
     def test_healthz_returns_ok_with_zero_queries(self):
         with self.assertNumQueries(0):
