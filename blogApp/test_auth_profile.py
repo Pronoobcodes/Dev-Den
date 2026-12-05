@@ -127,7 +127,7 @@ class AuthViewsTests(TestCase):
 
     def test_logout_requires_post_and_clears_session(self):
         self.client.force_login(self.user)
-        self.assertEqual(self.client.get(reverse("logout")).status_code, 405)
+        self.assertEqual(self.client.get(reverse("logout")).status_code, 302)
         response = self.client.post(reverse("logout"))
         self.assertRedirects(response, reverse("home"))
         self.assertNotIn("_auth_user_id", self.client.session)

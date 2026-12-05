@@ -235,6 +235,7 @@ class TemplateFiltersTest(TestCase):
         self.assertIn('q=test', result)
 
 
+@override_settings(STORAGES={"staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}})
 class BaseShellTest(TestCase):
     def render_ui_kit(self, user=None):
         request = RequestFactory().get('/')

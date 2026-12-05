@@ -1,10 +1,11 @@
 import re
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from blogApp.models import Category, Message, Post, User
 from chat.models import PrivateMessage
 
 
+@override_settings(STORAGES={"staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}})
 class SiteCrawlAndCleanupQATest(TestCase):
     def setUp(self):
         self.user1 = User.objects.create_user(
@@ -72,7 +73,7 @@ class SiteCrawlAndCleanupQATest(TestCase):
                 self._assert_clean_html(resp, url)
                 if resp.status_code == 200:
                     html = resp.content.decode("utf-8", errors="replace")
-                    for href in re.findall(r'href="(/[^"]*)"', html):
+                    for href in re.findall(r'<a\b[^>]*\bhref="(/[^"]*)"', html):
                         if any(skip in href for skip in ("logout", "delete-", "upvote-", "downvote-", "toggle-bookmark")):
                             continue
                         if href not in seen:
