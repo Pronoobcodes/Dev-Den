@@ -1,0 +1,15 @@
+<div x-cloak x-show="searchOpen" x-transition.opacity @click.self="closeSearch()" class="fixed inset-0 z-[80] flex items-start justify-center bg-black/65 px-4 pt-[12vh] backdrop-blur-md" role="dialog" aria-modal="true" aria-label="Search DevBlog" @keydown.escape.window="closeSearch()">
+  <div x-trap="searchOpen" x-transition.scale class="glass w-full max-w-xl overflow-hidden rounded-2xl">
+    <div class="flex items-center gap-3 border-b border-white/[.07] px-4">
+      <i data-lucide="search" class="h-5 w-5 text-indigo-300"></i>
+      <form method="get" action="{% url 'home' %}" hx-boost="false" class="flex min-w-0 flex-1" @submit="rememberSearch()">
+        <input x-ref="searchInput" name="q" x-model="searchQuery" hx-get="{% url 'search-suggest' %}" hx-trigger="keyup changed delay:300ms" hx-target="#search-results" hx-indicator="#search-spinner" hx-swap="innerHTML" @keydown="searchKeys($event)" placeholder="Search posts, categories, people..." class="h-14 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-600" aria-label="Search posts, categories, and people">
+      </form>
+      <span id="search-spinner" class="htmx-indicator h-4 w-4 animate-spin rounded-full border-2 border-indigo-300/30 border-t-indigo-300"></span>
+      <kbd class="rounded border border-white/10 px-1.5 py-1 text-[8px] text-slate-500">ESC</kbd>
+    </div>
+    <div id="search-results" class="max-h-[55vh] overflow-y-auto p-4">
+      {% include "blogApp/partials/search_results.html" with q="" posts=None categories=None users=None %}
+    </div>
+  </div>
+</div>

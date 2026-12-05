@@ -1,0 +1,248 @@
+{% extends "blogApp/base.html" %}
+{% load blog_extras %}
+
+{% block title %}{{ post.title }} — DevBlog{% endblock %}
+
+{% block content %}
+<div class="relative" data-post-title="{{ post.title }}" data-delete-url="{% url 'delete-post' post.pk %}" x-data="postDetail()">
+  <div class="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+    <div class="absolute -left-40 top-40 h-96 w-96 animate-float rounded-full bg-indigo-600/10 blur-[130px]"></div>
+    <div class="absolute -right-40 top-[36rem] h-96 w-96 animate-float rounded-full bg-blue-500/10 blur-[140px]" style="animation-delay:-4s"></div>
+  </div>
+
+  <section class="relative mx-auto max-w-4xl overflow-hidden pb-8 pt-6 sm:pt-10">
+    <div class="absolute -right-12 top-8 -z-10 h-64 w-64 animate-float rounded-full bg-indigo-500/15 blur-[90px]"></div>
+    <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+      <a href="{% url 'home' %}" class="hover:text-white">Home</a>
+      <i data-lucide="chevron-right" class="h-3 w-3"></i>
+      {% if post.category %}
+      <a href="{% url 'home' %}?category={{ post.category.pk }}" class="hover:text-white">{{ post.category.name }}</a>
+      {% else %}
+      <span>Uncategorized</span>
+      {% endif %}
+      <i data-lucide="chevron-right" class="h-3 w-3"></i>
+      <span class="max-w-[220px] truncate text-slate-400">{{ post.title }}</span>
+    </nav>
+    <a href="{% url 'home' %}" class="group mt-6 inline-flex items-center gap-2 text-xs font-medium text-slate-400 transition hover:text-white">
+      <i data-lucide="arrow-left" class="h-4 w-4 transition group-hover:-translate-x-1"></i>Back to feed
+    </a>
+    {% if post.category %}
+    <div class="mt-8 flex flex-wrap gap-2">
+      <a href="{% url 'home' %}?category={{ post.category.pk }}" class="rounded-md border px-2.5 py-1.5 text-[10px] font-semibold {{ post.category.color|category_classes:'pill' }}">{{ post.category.name }}</a>
+    </div>
+    {% endif %}
+    <h1 class="post-title mt-5 max-w-4xl text-[clamp(2.3rem,6vw,4.4rem)] font-bold leading-[1.08] tracking-[-.06em] text-slate-50 animate-[rise_.7s_.08s_ease_both]">{{ post.title }}</h1>
+    {% if post.description %}
+    <p class="mt-4 max-w-2xl text-sm leading-6 text-slate-400 sm:text-base sm:leading-7">{{ post.excerpt }}</p>
+    {% endif %}
+    <div class="mt-7 flex flex-wrap items-center justify-between gap-4 border-y border-white/[.07] py-4">
+      <div class="flex flex-wrap items-center gap-3">
+        {% if post.created_by %}
+        <a href="{% url 'profile' post.created_by.pk %}" class="relative">
+          <img class="h-10 w-10 rounded-full object-cover ring-2 ring-emerald-400/70 ring-offset-2 ring-offset-[#08090e]" src="{{ post.created_by.avatar_url }}" alt="{{ post.created_by.display_name }}">
+        </a>
+        <div>
+          <a href="{% url 'profile' post.created_by.pk %}" class="text-xs font-semibold text-slate-200 hover:text-white">{{ post.created_by.display_name }}</a>
+          <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500">
+            <span>Posted {{ post.created|short_timesince }}</span>
+            {% if post.updated > post.created %}<span>·</span><span class="text-indigo-300">Edited</span>{% endif %}
+            <span>·</span><span>{{ post.read_time }} min read</span>
+          </div>
+        </div>
+        {% else %}
+        <div class="grid h-10 w-10 place-items-center rounded-full bg-white/10"><i data-lucide="user-round" class="h-5 w-5 text-slate-400"></i></div>
+        <div>
+          <span class="text-xs font-semibold text-slate-300">Deleted member</span>
+          <div class="mt-1 text-[10px] text-slate-500">Posted {{ post.created|short_timesince }} · {{ post.read_time }} min read</div>
+        </div>
+        {% endif %}
+        <div class="ml-1 hidden items-center gap-1.5 text-[10px] text-slate-500 sm:flex">
+          <i data-lucide="eye" class="h-3.5 w-3.5"></i>{{ post.views }} views
+          <span class="mx-1 text-slate-700">·</span><i data-lucide="message-circle" class="h-3.5 w-3.5"></i><span id="post-comment-count-header">{{ post.comment_count }}</span> comments
+        </div>
+      </div>
+      {% if request.user.is_authenticated and request.user == post.created_by %}
+      <div class="flex items-center gap-2">
+        <a href="{% url 'update-post' post.pk %}" class="flex h-8 items-center gap-1.5 rounded-lg border border-white/[.09] px-3 text-[11px] text-slate-300 hover:bg-white/[.06]">
+          <i data-lucide="pencil" class="h-3.5 w-3.5"></i>Edit
+        </a>
+        <button type="button" @click="confirmDelete()" class="flex h-8 items-center gap-1.5 rounded-lg border border-rose-400/20 px-3 text-[11px] text-rose-300 hover:bg-rose-400/10">
+          <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>Delete
+        </button>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="mx-auto grid max-w-6xl grid-cols-1 gap-8 lg:grid-cols-[52px_minmax(0,1fr)_220px] lg:gap-8">
+    <aside class="hidden lg:block">
+      <div class="glass sticky top-28 flex flex-col items-center gap-1 rounded-2xl p-2" aria-label="Post actions">
+        {% include "blogApp/partials/vote_buttons.html" with post=post vote_layout="detail-rail" %}
+        <span class="my-1 h-px w-6 bg-white/10"></span>
+        <button type="button" @click="$refs.comments.scrollIntoView({behavior:'smooth'})" class="grid h-9 w-9 place-items-center rounded-xl text-slate-500 hover:bg-white/[.06] hover:text-white" aria-label="Jump to comments">
+          <i data-lucide="message-circle" class="h-4 w-4"></i>
+        </button>
+        {% include "blogApp/partials/bookmark_button.html" with post=post bookmark_layout="detail" %}
+        <button type="button" @click="share()" class="grid h-9 w-9 place-items-center rounded-xl text-slate-500 hover:bg-white/[.06] hover:text-white" aria-label="Share post">
+          <i data-lucide="share-2" class="h-4 w-4"></i>
+        </button>
+      </div>
+    </aside>
+
+    <article class="min-w-0 animate-[rise_.65s_.16s_ease_both]">
+      <figure class="cover-image group relative overflow-hidden rounded-2xl border border-white/[.09] bg-indigo-950/30 shadow-[0_22px_70px_rgba(55,50,170,.16)]">
+        {% if post.image %}
+        <img src="{{ post.image.url }}" alt="{{ post.title }}" class="h-[230px] w-full object-cover opacity-90 sm:h-[360px]">
+        {% else %}
+        <div class="mesh absolute inset-0 opacity-30"></div>
+        <div class="h-[230px] w-full bg-gradient-to-br from-indigo-500/30 via-blue-950/60 to-[#08090e] sm:h-[360px]"></div>
+        {% endif %}
+        <div class="absolute inset-0 bg-gradient-to-t from-[#08090e]/45 to-transparent"></div>
+      </figure>
+      <div class="prose mx-auto max-w-[720px] px-1 pb-8 pt-7 sm:pt-10">
+        {{ rendered_body }}
+      </div>
+      {% if post.category %}
+      <div class="mx-auto max-w-[720px] border-t border-white/[.07] py-5">
+        <div class="flex flex-wrap gap-2">
+          <a href="{% url 'home' %}?category={{ post.category.pk }}" class="rounded-lg border border-white/[.08] bg-white/[.025] px-3 py-1.5 text-[10px] text-slate-400 hover:text-white">#{{ post.category.name }}</a>
+        </div>
+      </div>
+      {% endif %}
+      {% if post.created_by %}
+      <div class="glass mx-auto flex max-w-[720px] flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center">
+        <img class="h-14 w-14 rounded-full object-cover" src="{{ post.created_by.avatar_url }}" alt="{{ post.created_by.display_name }}">
+        <div class="min-w-0 flex-1">
+          <a href="{% url 'profile' post.created_by.pk %}" class="text-sm font-semibold text-white">{{ post.created_by.display_name }}</a>
+          {% if post.created_by.bio %}<p class="mt-1 max-w-lg text-xs leading-5 text-slate-400">{{ post.created_by.bio }}</p>{% endif %}
+          <div class="mt-2 flex gap-3 text-[10px] text-slate-500">
+            <span><strong class="text-slate-300">{{ post.created_by.karma }}</strong> karma</span>
+            <span><strong class="text-slate-300">{{ author_post_count }}</strong> posts</span>
+          </div>
+        </div>
+        {% if request.user.is_authenticated and request.user != post.created_by %}
+        <div class="flex gap-2">
+          <a href="{% url 'profile' post.created_by.pk %}" class="rounded-xl border border-white/[.1] px-3 py-2 text-[10px] font-medium text-slate-300 hover:bg-white/[.05]">View profile</a>
+          <a href="{% url 'private-messages' post.created_by.username %}" class="rounded-xl bg-white/[.07] px-3 py-2 text-[10px] font-medium text-white hover:bg-white/[.11]">Message</a>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+    </article>
+
+    <aside class="hidden lg:block">
+      <div class="sticky top-28 space-y-4 animate-[rise_.65s_.25s_ease_both]">
+        {% if toc %}
+        <div class="glass rounded-2xl p-4">
+          <h2 class="text-xs font-semibold text-slate-200">On this page</h2>
+          <nav aria-label="Table of contents" class="mt-3 space-y-1 border-l border-white/[.08] pl-3 text-[11px]">
+            {% for heading in toc %}
+            <a href="#{{ heading.id }}" @click="activeHeading='{{ heading.id }}'" :class="activeHeading==='{{ heading.id }}'?'border-l-2 border-indigo-400 -ml-[13px] pl-[11px] text-indigo-300':''" class="block py-1.5 text-slate-500 hover:text-slate-200 {% if heading.level > 1 %}pl-2{% endif %}">{{ heading.name }}</a>
+            {% endfor %}
+          </nav>
+        </div>
+        {% endif %}
+        <div class="glass rounded-2xl p-4">
+          <h2 class="text-xs font-semibold text-slate-200">Post insights</h2>
+          <div class="mt-4 grid grid-cols-3 gap-2 text-center">
+            <div><p class="text-lg font-bold text-white">{{ post.vote_score|default:0 }}</p><p class="mt-1 text-[9px] text-slate-500">Votes</p></div>
+            <div><p class="text-lg font-bold text-white">{{ post.comment_count }}</p><p class="mt-1 text-[9px] text-slate-500">Comments</p></div>
+            <div><p class="text-lg font-bold text-white">{{ post.views }}</p><p class="mt-1 text-[9px] text-slate-500">Views</p></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <div class="fixed inset-x-3 bottom-3 z-40 lg:hidden">
+    <div class="glass mx-auto flex max-w-md items-center justify-around rounded-2xl px-2 py-2 shadow-2xl">
+      {% include "blogApp/partials/vote_buttons.html" with post=post vote_layout="detail-mobile" %}
+      <span class="h-6 w-px bg-white/10"></span>
+      <button type="button" @click="$refs.comments.scrollIntoView({behavior:'smooth'})" class="flex items-center gap-1.5 text-xs text-slate-300">
+        <i data-lucide="message-circle" class="h-4 w-4"></i><span id="post-comment-count-mobile">{{ post.comment_count }}</span>
+      </button>
+      {% include "blogApp/partials/bookmark_button.html" with post=post bookmark_layout="detail" %}
+      <button type="button" @click="share()" class="grid h-9 w-9 place-items-center text-slate-400" aria-label="Share post">
+        <i data-lucide="share-2" class="h-4 w-4"></i>
+      </button>
+    </div>
+  </div>
+
+  <section id="comments" x-ref="comments" class="mx-auto max-w-4xl scroll-mt-24 pb-16 pt-16">
+    {% include "blogApp/partials/post_detail_comments.html" %}
+  </section>
+
+  {% if related_posts %}
+  <section class="mx-auto max-w-6xl border-t border-white/[.06] py-12">
+    <div class="flex items-end justify-between">
+      <div><span class="text-[10px] font-semibold uppercase tracking-[.18em] text-indigo-300">More to explore</span><h2 class="mt-2 text-2xl font-bold tracking-[-.045em]">Keep reading</h2></div>
+      <a href="{% url 'home' %}" class="hidden items-center gap-1.5 text-xs text-indigo-300 hover:text-white sm:flex">All posts <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i></a>
+    </div>
+    <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {% for related_post in related_posts %}
+      <a href="{% url 'post' related_post.pk %}" class="glass group overflow-hidden rounded-2xl transition hover:-translate-y-1 hover:border-indigo-400/30">
+        {% if related_post.image %}
+        <div class="overflow-hidden"><img src="{{ related_post.image.url }}" alt="{{ related_post.title }}" class="h-40 w-full object-cover transition duration-500 group-hover:scale-105"></div>
+        {% else %}
+        <div class="h-40 bg-gradient-to-br from-indigo-500/30 via-blue-950/60 to-[#08090e]"></div>
+        {% endif %}
+        <div class="p-4">
+          {% if related_post.category %}<span class="rounded-md border px-2 py-1 text-[9px] font-semibold {{ related_post.category.color|category_classes:'pill' }}">{{ related_post.category.name }}</span>{% endif %}
+          <h3 class="mt-3 text-sm font-semibold leading-5 text-slate-100 group-hover:text-indigo-200">{{ related_post.title }}</h3>
+          <div class="mt-4 flex gap-4 text-[10px] text-slate-500">
+            <span class="flex items-center gap-1"><i data-lucide="arrow-up" class="h-3 w-3"></i>{{ related_post.vote_score|default:0 }}</span>
+            <span class="flex items-center gap-1"><i data-lucide="message-circle" class="h-3 w-3"></i>{{ related_post.comment_count|default:0 }}</span>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="mx-auto max-w-6xl pb-12">
+    <div class="glass relative overflow-hidden rounded-3xl px-6 py-12 text-center sm:px-12 sm:py-14">
+      <div class="mesh absolute inset-0 opacity-25"></div>
+      <div class="absolute -left-20 top-1/2 h-56 w-56 -translate-y-1/2 rounded-full bg-indigo-500/15 blur-[90px]"></div>
+      <div class="relative">
+        <span class="text-[10px] font-semibold uppercase tracking-[.2em] text-indigo-300">Your next chapter starts here</span>
+        <h2 class="gradient-text mx-auto mt-3 max-w-2xl text-3xl font-bold tracking-[-.05em] sm:text-4xl">Start sharing your voice today</h2>
+        <p class="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-400">Join a community that values your perspective. Read, write, and find your people.</p>
+        <div class="mt-7 flex flex-wrap justify-center gap-3">
+          <a href="{% url 'register' %}" hx-boost="false" class="btn-sheen flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-5 py-3 text-xs font-semibold">Create account <i data-lucide="arrow-right" class="h-4 w-4"></i></a>
+          <a href="{% url 'categories' %}" class="rounded-xl border border-white/[.13] bg-white/[.03] px-5 py-3 text-xs font-semibold text-slate-200">Browse categories</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+window.postDetail = function() {
+  return {
+    activeHeading: '',
+    share() {
+      if (!navigator.clipboard) {
+        window.toast.error('Clipboard access unavailable');
+        return;
+      }
+      navigator.clipboard.writeText(window.location.href)
+        .then(() => window.toast.success('Link copied'))
+        .catch(() => window.toast.error('Unable to copy link'));
+    },
+    confirmDelete() {
+      this.$store.confirm.open({
+        title: 'Delete this post?',
+        message: 'This action can’t be undone. The post and its discussion will be permanently removed.',
+        confirmText: 'Delete post',
+        danger: true,
+        phrase: this.$el.dataset.postTitle,
+        formAction: this.$el.dataset.deleteUrl
+      });
+    }
+  };
+};
+</script>
+{% endblock %}

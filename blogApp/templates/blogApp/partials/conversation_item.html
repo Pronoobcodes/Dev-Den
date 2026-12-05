@@ -1,0 +1,26 @@
+<a href="{% url 'private-messages' conversation.other.username %}" class="group relative flex items-start gap-3 rounded-2xl px-3 py-3.5 transition duration-200 hover:bg-white/[.035] {% if other and other.pk == conversation.other.pk %}bg-gradient-to-r from-indigo-500/[.12] to-transparent{% endif %}" {% if other and other.pk == conversation.other.pk %}aria-current="page"{% endif %} hx-get="{% url 'private-messages' conversation.other.username %}" hx-target="#chat-pane" hx-swap="outerHTML" hx-push-url="true">
+  {% if other and other.pk == conversation.other.pk %}
+    <span class="absolute bottom-3 left-0 top-3 w-[2px] rounded-full bg-gradient-to-b from-indigo-400 to-blue-400"></span>
+  {% endif %}
+  <span class="relative shrink-0">
+    <img src="{{ conversation.other.avatar_url }}" alt="{{ conversation.other.display_name }}" class="h-11 w-11 rounded-full object-cover">
+  </span>
+  <span class="min-w-0 flex-1">
+    <span class="flex items-center justify-between gap-2">
+      <span class="truncate text-xs font-semibold {% if conversation.unread_count %}text-white{% else %}text-slate-200{% endif %}">{{ conversation.other.display_name }}</span>
+      <span class="shrink-0 text-[9px] {% if conversation.unread_count %}text-indigo-300{% else %}text-slate-600{% endif %}">{{ conversation.last_time|timesince }} ago</span>
+    </span>
+    <span class="mt-1.5 flex items-center justify-between gap-2">
+      <span class="truncate text-[10px] {% if conversation.unread_count %}font-medium text-slate-300{% else %}text-slate-500{% endif %}">
+        {% if conversation.last_from_me %}
+          <span class="text-slate-600">You: </span>
+          {% if conversation.last_read %}<i data-lucide="check-check" class="mr-0.5 inline h-3 w-3 text-indigo-300"></i>{% endif %}
+        {% endif %}
+        {{ conversation.last_message.body|truncatechars:52 }}
+      </span>
+      {% if conversation.unread_count %}
+        <span class="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-gradient-to-r from-indigo-500 to-blue-500 px-1 text-[9px] font-bold text-white shadow shadow-indigo-500/20">{{ conversation.unread_count }}</span>
+      {% endif %}
+    </span>
+  </span>
+</a>

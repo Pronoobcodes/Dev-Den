@@ -1,0 +1,9 @@
+{% if username %}
+  {% if invalid %}
+    <span class="text-rose-300" role="status">Use 3-40 ASCII letters, numbers, or underscores.</span>
+  {% elif available %}
+    <span class="text-emerald-300" role="status">@{{ username }} is available.</span>
+  {% else %}
+    <span class="text-rose-300" role="status">That username is already taken.</span>
+  {% endif %}
+{% endif %}

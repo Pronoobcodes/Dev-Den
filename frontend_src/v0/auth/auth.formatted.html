@@ -1,0 +1,320 @@
+<!doctype html>
+
+<html lang="en">
+  <head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#06060a"><meta name="description" content="Sign in or join DevBlog, a community for curious minds."><title>Log in — DevBlog</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config={theme:{extend:{colors:{ink:'#06060A',panel:'#10121b'},fontFamily:{sans:['Inter','sans-serif']},keyframes:{rise:{'0%':{opacity:0,transform:'translateY(16px)'},'100%':{opacity:1,transform:'translateY(0)'}},shimmer:{'0%':{backgroundPosition:'0% 50%'},'100%':{backgroundPosition:'200% 50%'}},float:{'0%,100%':{transform:'translateY(0) rotate(0)'},'50%':{transform:'translateY(-9px) rotate(.5deg)'}},shake:{'0%,100%':{transform:'translateX(0)'},'20%,60%':{transform:'translateX(-6px)'},'40%,80%':{transform:'translateX(6px)'}},draw:{'0%':{strokeDashoffset:40},'100%':{strokeDashoffset:0}},confetti:{'0%':{transform:'translate(0,0) scale(0)',opacity:1},'100%':{transform:'translate(var(--x),var(--y)) scale(1)',opacity:0}}},animation:{rise:'rise .6s ease-out both',shimmer:'shimmer 6s linear infinite',float:'float 6s ease-in-out infinite',shake:'shake .35s ease-in-out',draw:'draw .6s ease-out forwards'}}}}</script>
+    <script defer src="https://unpkg.com/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://unpkg.com/@alpinejs/intersect@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://unpkg.com/@alpinejs/focus@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>@view-transition{navigation:auto}::view-transition-old(auth-card),::view-transition-new(auth-card){animation-duration:.35s}*{box-sizing:border-box}body{background:#08090e;color:#f4f4fa;font-family:Inter,sans-serif;color-scheme:dark}body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.13;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.2'/%3E%3C/svg%3E")}.glass{background:linear-gradient(135deg,rgba(255,255,255,.055),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px rgba(255,255,255,.045),0 25px 80px rgba(0,0,0,.25);backdrop-filter:blur(20px)}.mesh{background:radial-gradient(ellipse at 30% 20%,rgba(91,91,255,.22),transparent 44%),radial-gradient(ellipse at 80% 65%,rgba(139,92,246,.18),transparent 45%),radial-gradient(ellipse at 10% 90%,rgba(79,124,255,.13),transparent 40%)}.dots{background-image:radial-gradient(rgba(255,255,255,.17) .7px,transparent .7px);background-size:22px 22px;mask-image:radial-gradient(ellipse at center,black,transparent 77%)}.btn-sheen{position:relative;overflow:hidden}.btn-sheen:after{content:"";position:absolute;inset:-30% auto -30% -45%;width:27%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);transform:skewX(-18deg);transition:transform .6s}.btn-sheen:hover:after{transform:translateX(550%) skewX(-18deg)}.field-wrap input{transition:border-color .2s,box-shadow .2s}.field-wrap input:focus{border-color:rgba(129,140,248,.55);box-shadow:0 0 0 3px rgba(99,102,241,.1)}.field-wrap input:focus+span{background:linear-gradient(90deg,#5b5bff,#4f7cff)}.confetti{position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:2px;animation:confetti .8s ease-out forwards}.htmx-indicator{display:none}.htmx-request .htmx-indicator,.htmx-request.htmx-indicator{display:inline-flex}[x-cloak]{display:none!important}@media(max-width:767px){.showcase{display:none}.mobile-strip{display:flex!important}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}</style>
+  </head>
+  <body x-data="authPage()" @keydown.window="if($event.key==='Escape')logoutModal=false" hx-boost="true" class="min-h-screen">
+    <!-- DJANGO: hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' on body (POST forms include csrf_token) -->
+    <!-- TOP BAR -->
+    <header class="relative z-20 mx-auto flex max-w-[1400px] items-center justify-between px-5 py-5 sm:px-8">
+<a href="/" class="flex items-center gap-2.5" aria-label="DevBlog home"><span class="grid h-8 w-8 place-items-center rounded-[10px] bg-gradient-to-br from-indigo-400 via-indigo-600 to-blue-500"><i data-lucide="boxes" class="h-4 w-4"></i></span><span class="text-base font-bold tracking-[-.04em]">Dev<span class="text-indigo-300">Blog</span></span></a><a href="/" class="group flex items-center gap-2 text-[10px] text-slate-400 transition hover:text-white"><i data-lucide="arrow-left" class="h-3.5 w-3.5 transition group-hover:-translate-x-1"></i>Back to home</a>
+    </header>
+    <div class="mobile-strip mx-5 mb-3 hidden items-center gap-3 rounded-xl border border-indigo-300/10 bg-indigo-400/[.04] px-3 py-2.5 md:hidden">
+<span class="grid h-8 w-8 place-items-center rounded-lg bg-indigo-400/10 text-indigo-300"><i data-lucide="sparkles" class="h-4 w-4"></i></span>
+      <p class="text-[10px] text-slate-400">
+A thoughtful place for ideas, learning, and community.
+      </p>
+    </div>
+    <main class="mx-auto grid min-h-[calc(100dvh-112px)] max-w-[1400px] grid-cols-1 items-center gap-10 px-5 pb-8 md:grid-cols-2 md:px-8 lg:gap-16">
+      <!-- SHOWCASE PANEL -->
+      <section class="showcase relative flex min-h-[640px] flex-col justify-between overflow-hidden rounded-[32px] p-8 lg:p-12" x-data="{slide:0,tiltX:0,tiltY:0}" @mousemove="let r=$el.getBoundingClientRect();tiltY=((event.clientX-r.left)/r.width-.5)*3;tiltX=-((event.clientY-r.top)/r.height-.5)*3" @mouseleave="tiltX=0;tiltY=0">
+        <div class="mesh absolute inset-0 rounded-[32px]">
+        </div>
+        <div class="dots absolute inset-0 rounded-[32px] opacity-60">
+        </div>
+<span class="absolute -left-20 top-16 h-64 w-64 animate-float rounded-full bg-indigo-500/20 blur-[100px]"></span><span class="absolute right-0 top-1/3 h-64 w-64 animate-float rounded-full bg-violet-500/20 blur-[100px]" style="animation-delay:-3s"></span><span class="absolute bottom-0 left-1/3 h-52 w-52 animate-float rounded-full bg-blue-500/15 blur-[90px]" style="animation-delay:-1.5s"></span>
+        <div class="relative">
+<span class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[.04] px-3 py-1.5 text-[9px] text-indigo-100"><i data-lucide="sparkles" class="h-3 w-3"></i>Built for curious minds</span>
+          <div class="relative mt-7 min-h-[165px]">
+            <h1 x-show="mode==='login'" x-transition.opacity class="max-w-lg bg-gradient-to-br from-white via-indigo-100 to-blue-300 bg-clip-text text-4xl font-bold leading-[1.13] tracking-[-.06em] text-transparent lg:text-5xl">
+Welcome back to the conversation.
+            </h1>
+            <h1 x-show="mode==='register'" x-cloak x-transition.opacity class="max-w-lg bg-gradient-to-br from-white via-violet-100 to-indigo-300 bg-clip-text text-4xl font-bold leading-[1.13] tracking-[-.06em] text-transparent lg:text-5xl">
+Join thousands of curious minds.
+            </h1>
+          </div>
+          <p class="mt-2 max-w-md text-xs leading-6 text-slate-400">
+A welcoming corner of the internet to share what you&apos;re learning, find your people, and make ideas better together.
+          </p>
+        </div>
+        <div class="relative mt-8 grid gap-6 lg:grid-cols-[1fr_.9fr] lg:items-center">
+          <div class="relative min-h-[190px]" :style="`transform:perspective(900px) rotateX(${tiltX}deg) rotateY(${tiltY}deg);transition:transform .2s`">
+            <div class="glass absolute left-0 top-2 w-[90%] animate-float rounded-2xl p-4">
+              <div class="flex items-center gap-2 text-[9px] text-slate-500">
+<span class="rounded bg-blue-400/10 px-2 py-1 text-blue-300">TECH</span><span>· 6 min read</span>
+              </div>
+              <p class="mt-2 text-xs font-semibold leading-5 text-slate-100">
+The quiet art of building software that lasts
+              </p>
+              <div class="mt-3 flex items-center gap-1.5 text-[9px] text-slate-500">
+<i data-lucide="arrow-big-up" class="h-3 w-3 text-amber-300"></i>248 <span class="ml-3"><i data-lucide="message-circle" class="inline h-3 w-3"></i>32 thoughtful replies</span>
+              </div>
+            </div>
+            <div class="glass absolute bottom-2 right-0 w-[78%] animate-float rounded-2xl p-3" style="animation-delay:-2s">
+              <div class="flex items-start gap-2">
+<img class="h-7 w-7 rounded-full object-cover" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=64&q=80" alt="Community member">
+                <p class="text-[9px] leading-4 text-slate-300">
+“This is such a helpful way to think about shared ownership.”
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="space-y-3">
+            <div class="glass rounded-2xl p-3.5">
+              <div class="flex items-center gap-2">
+<span class="grid h-8 w-8 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300"><i data-lucide="users-round" class="h-4 w-4"></i></span>
+                <div>
+                  <p class="text-sm font-bold">
++1,240
+                  </p>
+                  <p class="text-[9px] text-slate-500">
+members this week
+                  </p>
+                </div>
+<span class="ml-auto h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span>
+              </div>
+            </div>
+            <div class="glass rounded-2xl p-3.5">
+              <p class="text-[9px] text-slate-500">
+A community that keeps growing
+              </p>
+              <div class="mt-2 flex -space-x-2">
+<img class="h-6 w-6 rounded-full border-2 border-[#151523] object-cover" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=48&q=80" alt="Member"><img class="h-6 w-6 rounded-full border-2 border-[#151523] object-cover" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=48&q=80" alt="Member"><img class="h-6 w-6 rounded-full border-2 border-[#151523] object-cover" src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=48&q=80" alt="Member"><span class="grid h-6 w-6 place-items-center rounded-full border-2 border-[#151523] bg-indigo-500 text-[7px]">+8k</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="relative mt-8 border-t border-white/[.08] pt-5">
+          <div class="flex items-center justify-between text-[9px] text-slate-500">
+<span><b class="text-white">12.4k</b> posts shared</span><span><b class="text-white">8.6k</b> members</span><span><b class="text-white">12</b> categories</span>
+          </div>
+          <div class="mt-5 min-h-[54px]" x-data="{testimonials:[{quote:'I came for the engineering posts and stayed for the generosity of the community.',name:'Avery James',role:'Member since 2024',avatar:'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=64&q=80'},{quote:'It feels like the best conversations happen when everyone is here to learn.',name:'Jordan Ellis',role:'Writer & builder',avatar:'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=64&q=80'},{quote:'A rare corner of the web that makes me feel more curious, not more hurried.',name:'Nina Patel',role:'Community member',avatar:'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=64&q=80'}]}" x-init="setInterval(()=>slide=(slide+1)%testimonials.length,4500)">
+<template x-for="(item,index) in testimonials" :key="index">
+            <div x-show="slide===index" x-transition.opacity class="flex items-center gap-3">
+<img :src="item.avatar" class="h-8 w-8 rounded-full object-cover" :alt="item.name">
+              <div>
+                <p class="text-[9px] italic leading-4 text-slate-300" x-text="'“'+item.quote+'”'">
+“The best conversations happen when everyone is here to learn.”
+                </p>
+                <p class="mt-1 text-[8px] text-slate-500">
+<span x-text="item.name">Avery</span> · <span x-text="item.role">Member</span>
+                </p>
+              </div>
+            </div>
+</template>
+          </div>
+        </div>
+      </section>
+      <!-- AUTH CARD -->
+      <section class="flex w-full justify-center py-3">
+        <div class="w-full max-w-md">
+          <div class="glass relative overflow-hidden rounded-3xl p-5 sm:p-7" style="view-transition-name:auth-card" :class="shake?'animate-[shake_.35s_ease-in-out]':''">
+            <div class="absolute -right-12 -top-16 h-48 w-48 rounded-full bg-indigo-500/10 blur-[75px]">
+            </div>
+            <div class="relative">
+              <div class="mb-6 flex items-center justify-between">
+                <div class="flex rounded-xl border border-white/[.07] bg-black/20 p-1">
+<span class="absolute mt-1 h-8 rounded-lg bg-gradient-to-r from-indigo-500/30 to-blue-500/30 transition-all duration-300" :style="mode==='login'?'left:24px;width:88px':'left:112px;width:88px'"></span><button @click="setMode('login')" class="relative z-10 w-[88px] rounded-lg py-2 text-[10px] font-medium" :class="mode==='login'?'text-white':'text-slate-500'">Log in</button><button @click="setMode('register')" class="relative z-10 w-[88px] rounded-lg py-2 text-[10px] font-medium" :class="mode==='register'?'text-white':'text-slate-500'">Sign up</button>
+                </div>
+<button @click="demoErrors=!demoErrors" class="text-[9px] text-slate-600 underline decoration-dotted underline-offset-2 hover:text-slate-300">Preview errors</button>
+              </div>
+              <div x-show="!success" x-transition.opacity>
+                <h2 class="text-xl font-bold tracking-[-.04em]" x-text="mode==='login'?'Log in to your account':'Create your account'">
+Log in to your account
+                </h2>
+                <p class="mt-1.5 text-[10px] text-slate-500" x-text="mode==='login'?'Welcome back. Pick up where you left off.':'Join a community built around curiosity and good conversation.'">
+Welcome back. Pick up where you left off.
+                </p>
+                <!-- Optional OAuth placeholders -->
+ 
+                <div class="mt-5 grid grid-cols-2 gap-2">
+<button type="button" @click="notify('Social login is not configured in this template')" class="flex items-center justify-center gap-2 rounded-xl border border-white/[.09] bg-white/[.025] py-2.5 text-[10px] text-slate-300 transition hover:bg-white/[.06]"><i data-lucide="chrome" class="h-3.5 w-3.5"></i>Google</button><button type="button" @click="notify('Social login is not configured in this template')" class="flex items-center justify-center gap-2 rounded-xl border border-white/[.09] bg-white/[.025] py-2.5 text-[10px] text-slate-300 transition hover:bg-white/[.06]"><i data-lucide="github" class="h-3.5 w-3.5"></i>GitHub</button>
+                </div>
+                <!-- OPTIONAL: Replace social-login placeholders with configured OAuth endpoints. -->
+                <div class="my-5 flex items-center gap-3">
+<span class="h-px flex-1 bg-white/[.07]"></span><span class="text-[9px] text-slate-600">or continue with</span><span class="h-px flex-1 bg-white/[.07]"></span>
+                </div>
+                <div x-show="demoErrors" x-transition class="mb-4 rounded-xl border border-rose-400/20 bg-rose-400/[.06] px-3 py-2.5 text-[10px] text-rose-200" role="alert">
+                  <div class="flex items-center gap-2">
+<i data-lucide="circle-alert" class="h-3.5 w-3.5"></i><span x-text="mode==='login'?'Invalid username or password. Please try again.':'Please review the highlighted fields below.'">Invalid username or password. Please try again.</span>
+                  </div>
+                  <!-- DJANGO: {{ form.non_field_errors }} -->
+                </div>
+                <!-- PARTIAL: partials/form_field.html -->
+                <!-- LOGIN FORM -->
+                <form x-show="mode==='login'" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" method="post" action="/login/" @submit.prevent="submit($event)" class="space-y-3.5">
+                  <!-- DJANGO: {% csrf_token %} {% url 'login' %} -->
+<input type="hidden" name="next" value="{{ next }}">
+                  <!-- DJANGO: <input type="hidden" name="next" value="{{ next }}"> -->
+                  <div class="field-wrap">
+<label for="login-username" class="mb-1.5 block text-[10px] font-medium text-slate-300">Username</label>
+                    <div class="relative">
+<i data-lucide="user-round" class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"></i><input id="login-username" name="username" autocomplete="username" required autofocus aria-describedby="login-username-error" placeholder="Your username" class="h-11 w-full rounded-xl border border-white/[.09] bg-black/20 pl-10 pr-3 text-xs outline-none placeholder:text-slate-600"><span class="absolute bottom-0 left-3 right-3 h-px"></span>
+                    </div>
+                    <p x-show="demoErrors" x-transition id="login-username-error" class="mt-1.5 flex items-center gap-1 text-[9px] text-rose-300" aria-live="polite">
+<i data-lucide="circle-alert" class="h-3 w-3"></i>Enter your username.
+                    </p>
+                    <!-- DJANGO: {{ form.username }} {{ form.username.errors }} -->
+                  </div>
+                  <div class="field-wrap">
+                    <div class="mb-1.5 flex items-center justify-between">
+<label for="login-password" class="text-[10px] font-medium text-slate-300">Password</label><a href="#" class="text-[9px] text-indigo-300 hover:text-white">Forgot password?</a>
+                    </div>
+                    <div class="relative">
+<i data-lucide="lock-keyhole" class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"></i><input id="login-password" name="password" :type="showLoginPassword?'text':'password'" autocomplete="current-password" required aria-describedby="caps-warning login-password-error" placeholder="Enter your password" class="h-11 w-full rounded-xl border border-white/[.09] bg-black/20 pl-10 pr-11 text-xs outline-none placeholder:text-slate-600"><button type="button" @click="showLoginPassword=!showLoginPassword" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white" :aria-label="showLoginPassword?'Hide password':'Show password'"><i :data-lucide="showLoginPassword?'eye-off':'eye'" class="h-4 w-4"></i></button><span class="absolute bottom-0 left-3 right-3 h-px"></span>
+                    </div>
+                    <p id="caps-warning" x-show="capsLock" class="mt-1.5 text-[9px] text-amber-300">
+Caps Lock is on
+                    </p>
+                    <p x-show="demoErrors" id="login-password-error" class="mt-1.5 text-[9px] text-rose-300" aria-live="polite">
+Invalid username or password.
+                    </p>
+                    <!-- DJANGO: {{ form.password }} {{ form.password.errors }} -->
+                  </div>
+                  <div class="flex items-center justify-between pt-1">
+<label class="flex cursor-pointer items-center gap-2 text-[10px] text-slate-400"><input type="checkbox" name="remember" class="peer sr-only"><span class="grid h-4 w-4 place-items-center rounded border border-white/15 bg-black/20 transition peer-checked:border-indigo-400 peer-checked:bg-indigo-500"><i data-lucide="check" class="h-3 w-3 text-white opacity-0 peer-checked:opacity-100"></i></span>Remember me</label><span class="text-[9px] text-slate-600">Secure sign in</span>
+                  </div>
+<button type="submit" :disabled="submitting" class="btn-sheen mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 text-xs font-semibold shadow-lg shadow-indigo-500/15 transition active:scale-[.98] disabled:opacity-70"><i x-show="submitting" class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></i><i x-show="!submitting" data-lucide="log-in" class="h-4 w-4"></i><span x-text="submitting?'Signing in...':'Log in'">Log in</span></button>
+                  <p class="pt-1 text-center text-[10px] text-slate-500">
+New here? <button type="button" @click="setMode('register')" class="font-medium text-indigo-300 hover:text-white">Create an account</button>
+                  </p>
+                </form>
+                <!-- REGISTER FORM -->
+                <form x-show="mode==='register'" x-cloak x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" method="post" action="/register/" @submit.prevent="submit($event)" class="space-y-3">
+                  <!-- DJANGO: {% csrf_token %} {% url 'register' %} -->
+                  <div class="field-wrap">
+<label for="reg-username" class="mb-1 block text-[10px] font-medium text-slate-300">Username</label>
+                    <div class="relative">
+<i data-lucide="user-round" class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"></i><input id="reg-username" name="username" x-model="username" autocomplete="username" required minlength="3" hx-get="/register/check-username/" hx-trigger="keyup changed delay:400ms" hx-target="#username-status" placeholder="Choose a username" aria-describedby="username-error username-status" class="h-10 w-full rounded-xl border border-white/[.09] bg-black/20 pl-10 pr-10 text-xs outline-none placeholder:text-slate-600"><span class="absolute bottom-0 left-3 right-3 h-px"></span><span id="username-status" class="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] text-slate-500"></span>
+                    </div>
+                    <p x-show="demoErrors" id="username-error" class="mt-1 text-[9px] text-rose-300" aria-live="polite">
+This username is already taken.
+                    </p>
+                    <!-- DJANGO: {{ form.username }} {{ form.username.errors }} -->
+                  </div>
+                  <div class="field-wrap">
+<label for="reg-email" class="mb-1 block text-[10px] font-medium text-slate-300">Email address</label>
+                    <div class="relative">
+<i data-lucide="mail" class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"></i><input id="reg-email" name="email" x-model="email" type="email" autocomplete="email" required hx-get="/register/check-email/" hx-trigger="keyup changed delay:400ms" hx-target="#email-status" placeholder="you@example.com" aria-describedby="email-error email-status" class="h-10 w-full rounded-xl border border-white/[.09] bg-black/20 pl-10 pr-10 text-xs outline-none placeholder:text-slate-600"><span id="email-status" class="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] text-slate-500"></span>
+                    </div>
+                    <p x-show="demoErrors" id="email-error" class="mt-1 text-[9px] text-rose-300" aria-live="polite">
+Enter a valid email address.
+                    </p>
+                    <!-- DJANGO: {{ form.email }} {{ form.email.errors }} -->
+                  </div>
+                  <div class="field-wrap">
+                    <div class="mb-1 flex items-center justify-between">
+<label for="reg-password1" class="text-[10px] font-medium text-slate-300">Password</label><button type="button" @click="passwordHelp=!passwordHelp" class="text-[9px] text-slate-500 hover:text-indigo-300">Password tips</button>
+                    </div>
+                    <div class="relative">
+<i data-lucide="lock-keyhole" class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"></i><input id="reg-password1" name="password1" x-model="password1" :type="showRegisterPassword?'text':'password'" autocomplete="new-password" required aria-describedby="password1-error strength-checklist" placeholder="Create a strong password" class="h-10 w-full rounded-xl border border-white/[.09] bg-black/20 pl-10 pr-10 text-xs outline-none placeholder:text-slate-600"><button type="button" @click="showRegisterPassword=!showRegisterPassword" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white" aria-label="Toggle password visibility"><i :data-lucide="showRegisterPassword?'eye-off':'eye'" class="h-4 w-4"></i></button>
+                    </div>
+                    <div class="mt-2 grid grid-cols-4 gap-1">
+<template x-for="n in 4" :key="n"><span class="h-1 rounded-full transition-colors duration-300" :class="strength>=n?(strength===1?'bg-rose-400':strength===2?'bg-amber-400':strength===3?'bg-lime-400':'bg-emerald-400'):'bg-white/[.08]' "></span></template>
+                    </div>
+                    <p class="mt-1 text-[8px] text-slate-500">
+<span x-text="strengthLabel">Use a mix of characters</span>
+                    </p>
+                    <div id="strength-checklist" class="mt-2 grid grid-cols-2 gap-y-1 text-[8px]">
+<span :class="password1.length>=8?'text-emerald-300':'text-slate-600'"><i :data-lucide="password1.length>=8?'check':'circle'" class="mr-1 inline h-2.5 w-2.5"></i>8+ characters</span><span :class="/[0-9]/.test(password1)?'text-emerald-300':'text-slate-600'"><i :data-lucide="/[0-9]/.test(password1)?'check':'circle'" class="mr-1 inline h-2.5 w-2.5"></i>A number</span><span :class="/[a-z]/.test(password1)&&/[A-Z]/.test(password1)?'text-emerald-300':'text-slate-600'"><i :data-lucide="/[a-z]/.test(password1)&&/[A-Z]/.test(password1)?'check':'circle'" class="mr-1 inline h-2.5 w-2.5"></i>Mixed case</span><span :class="/[^A-Za-z0-9]/.test(password1)?'text-emerald-300':'text-slate-600'"><i :data-lucide="/[^A-Za-z0-9]/.test(password1)?'check':'circle'" class="mr-1 inline h-2.5 w-2.5"></i>A symbol</span>
+                    </div>
+                    <div x-show="passwordHelp" x-collapse class="mt-2 rounded-lg border border-white/[.06] bg-white/[.025] p-2 text-[8px] leading-4 text-slate-500">
+Use at least 8 characters. Avoid common passwords and information that is easy to guess. 
+                      <!-- DJANGO: {{ help_text }} -->
+                    </div>
+                    <p x-show="demoErrors" id="password1-error" class="mt-1 text-[9px] text-rose-300" aria-live="polite">
+This password is too common.
+                    </p>
+                    <!-- DJANGO: {{ form.password1 }} {{ form.password1.errors }} -->
+                  </div>
+                  <div class="field-wrap">
+<label for="reg-password2" class="mb-1 block text-[10px] font-medium text-slate-300">Confirm password</label>
+                    <div class="relative">
+<i data-lucide="shield-check" class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"></i><input id="reg-password2" name="password2" x-model="password2" :type="showConfirmPassword?'text':'password'" autocomplete="new-password" required aria-describedby="password2-error match-status" placeholder="Enter your password again" class="h-10 w-full rounded-xl border border-white/[.09] bg-black/20 pl-10 pr-20 text-xs outline-none placeholder:text-slate-600"><button type="button" @click="showConfirmPassword=!showConfirmPassword" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white" aria-label="Toggle confirm password visibility"><i :data-lucide="showConfirmPassword?'eye-off':'eye'" class="h-4 w-4"></i></button><span x-show="password2.length" id="match-status" class="absolute right-9 top-1/2 -translate-y-1/2 text-[8px]" :class="password2===password1?'text-emerald-300':'text-rose-300'" x-text="password2===password1?'Passwords match':'Does not match'">Passwords match</span>
+                    </div>
+                    <p x-show="demoErrors" id="password2-error" class="mt-1 text-[9px] text-rose-300" aria-live="polite">
+The two password fields didn&apos;t match.
+                    </p>
+                    <!-- DJANGO: {{ form.password2 }} {% for error in form.password2.errors %}{{ error }}{% endfor %} -->
+                  </div>
+<label class="flex cursor-pointer items-start gap-2 pt-1 text-[9px] leading-4 text-slate-500"><input type="checkbox" name="terms" required class="mt-0.5 accent-indigo-500"><span>I agree to the <a href="#terms" class="text-indigo-300 hover:text-white">Terms</a> and <a href="#privacy" class="text-indigo-300 hover:text-white">Privacy Policy</a>.</span></label><button type="submit" :disabled="submitting" class="btn-sheen flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 text-xs font-semibold shadow-lg shadow-indigo-500/15 transition active:scale-[.98] disabled:opacity-70"><i x-show="submitting" class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></i><i x-show="!submitting" data-lucide="user-round-plus" class="h-4 w-4"></i><span x-text="submitting?'Creating account...':'Create account'">Create account</span></button>
+                  <p class="pt-1 text-center text-[10px] text-slate-500">
+Already have an account? <button type="button" @click="setMode('login')" class="font-medium text-indigo-300 hover:text-white">Log in</button>
+                  </p>
+                </form>
+                <!-- DJANGO: {% url 'register' %} -->
+              </div>
+              <div x-show="success" x-transition class="relative py-12 text-center">
+                <div class="relative mx-auto grid h-20 w-20 place-items-center rounded-full border border-emerald-300/20 bg-emerald-300/[.06] text-emerald-300">
+<svg class="h-10 w-10" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2" opacity=".3"/><path d="m11 20 6 6 12-13" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="40" stroke-dashoffset="40" class="animate-[draw_.6s_ease-out_forwards]"/></svg><template x-for="(particle,index) in confetti" :key="index"><span class="confetti" :style="`--x:${particle.x}px;--y:${particle.y}px;background:${particle.color};animation-delay:${particle.delay}ms`"></span></template>
+                </div>
+                <h2 class="mt-5 text-xl font-bold">
+Welcome aboard!
+                </h2>
+                <p class="mt-2 text-xs text-slate-500">
+Your account is ready. Taking you to the community...
+                </p>
+<a href="/" class="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-4 py-2.5 text-[10px] font-semibold">Explore DevBlog <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i></a>
+              </div>
+              <div class="mt-5 flex items-center justify-center gap-1.5 border-t border-white/[.06] pt-4 text-[9px] text-slate-600">
+<i data-lucide="lock-keyhole" class="h-3 w-3"></i>Your password is encrypted and never shared.
+              </div>
+            </div>
+            <p class="mt-5 text-center text-[9px] text-slate-600">
+By continuing, you agree to our <a href="#terms" class="hover:text-slate-300">Terms</a> and <a href="#privacy" class="hover:text-slate-300">Privacy Policy</a>.
+            </p>
+          </div>
+        </section>
+      </main>
+      <!-- TINY FOOTER -->
+      <footer class="mx-auto flex max-w-[1400px] items-center justify-between px-5 pb-5 text-[9px] text-slate-600 sm:px-8">
+<span>© DevBlog</span>
+        <div class="flex gap-4">
+<a href="#terms" class="hover:text-slate-300">Terms</a><a href="#privacy" class="hover:text-slate-300">Privacy</a>
+        </div>
+      </footer>
+      <!-- LOGOUT MODAL -->
+      <!-- Reusable snippet for navbar profile menu. Django 5+ requires logout via POST. -->
+      <div x-cloak x-show="logoutModal" x-transition.opacity @click.self="logoutModal=false" @keydown.escape.window="logoutModal=false" class="fixed inset-0 z-[80] grid place-items-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="logout-title" x-trap="logoutModal">
+        <div x-transition.scale class="glass w-full max-w-sm rounded-2xl p-6">
+          <div class="grid h-10 w-10 place-items-center rounded-xl bg-rose-400/10 text-rose-300">
+<i data-lucide="log-out" class="h-5 w-5"></i>
+          </div>
+          <h2 id="logout-title" class="mt-4 text-base font-semibold">
+Log out of DevBlog?
+          </h2>
+          <p class="mt-2 text-xs leading-5 text-slate-400">
+You can always come back when you&apos;re ready.
+          </p>
+          <div class="mt-5 flex justify-end gap-2">
+<button @click="logoutModal=false" class="rounded-xl border border-white/10 px-3 py-2 text-xs text-slate-300">Cancel</button>
+            <form method="post" action="/logout/">
+              <!-- DJANGO: {% csrf_token %} {% url 'logout' %} -->
+<button class="rounded-xl bg-rose-500 px-3 py-2 text-xs font-semibold">Log out</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <!-- TOASTS -->
+      <div class="fixed bottom-5 right-5 z-[95] flex w-[min(350px,calc(100vw-2.5rem))] flex-col gap-2" aria-live="polite">
+<template x-for="toast in toasts" :key="toast.id">
+        <div x-transition class="glass flex items-center gap-3 rounded-xl px-4 py-3 shadow-xl">
+<span class="grid h-7 w-7 place-items-center rounded-lg bg-indigo-400/15 text-indigo-300"><i data-lucide="check" class="h-4 w-4"></i></span><span x-text="toast.text" class="flex-1 text-xs text-slate-200"></span><button @click="dismiss(toast.id)" aria-label="Dismiss"><i data-lucide="x" class="h-4 w-4 text-slate-500"></i></button>
+        </div>
+</template>
+      </div>
+      <!-- DJANGO: {% for message in messages %} dispatch as Alpine toast {% endfor %}; logout_view message: You've been logged out. See you soon! -->
+      <script>function authPage(){return{mode:'login',submitting:false,success:false,shake:false,demoErrors:false,showLoginPassword:false,showRegisterPassword:false,showConfirmPassword:false,capsLock:false,passwordHelp:false,password1:'',password2:'',username:'',email:'',logoutModal:false,loggedOut:false,toasts:[],toastId:1,slide:0,confetti:Array.from({length:14},(_,i)=>({x:Math.cos(i*6.28/14)*65,y:Math.sin(i*6.28/14)*65,color:['#818cf8','#34d399','#fbbf24','#fb7185','#22d3ee'][i%5],delay:i*18})),get strength(){let p=this.password1,n=0;if(p.length>=8)n++;if(/[0-9]/.test(p))n++;if(/[a-z]/.test(p)&&/[A-Z]/.test(p))n++;if(/[^A-Za-z0-9]/.test(p))n++;return n},get strengthLabel(){return this.strength===0?'Use a mix of characters':['Weak','Fair','Good','Strong'][this.strength-1]},init(){if(location.hash==='#register')this.mode='register';if(new URLSearchParams(location.search).get('logged_out')==='1'){this.notify('You’ve been logged out. See you soon!')}this.$nextTick(()=>window.lucide&&lucide.createIcons());window.addEventListener('toast',e=>this.notify(e.detail.text));document.body.addEventListener('htmx:afterSwap',()=>window.lucide&&lucide.createIcons())},setMode(mode){this.mode=mode;this.demoErrors=false;history.replaceState(null,'',mode==='register'?'#register':'#login');document.title=(mode==='register'?'Sign up':'Log in')+' — DevBlog';this.$nextTick(()=>window.lucide&&lucide.createIcons())},submit(event){if(this.mode==='register'&&this.password1!==this.password2){this.demoErrors=true;this.shake=true;setTimeout(()=>this.shake=false,400);return}this.submitting=true;setTimeout(()=>{this.submitting=false;this.success=true;setTimeout(()=>location.href='/',2600)},900)},notify(text){let id=this.toastId++;this.toasts.push({id,text});setTimeout(()=>this.dismiss(id),3500)},dismiss(id){this.toasts=this.toasts.filter(t=>t.id!==id)}}}document.addEventListener('DOMContentLoaded',()=>{if(window.lucide)lucide.createIcons();document.addEventListener('keyup',e=>{if(e.target.type==='password')window.__caps=e.getModifierState&&e.getModifierState('CapsLock')})})</script>
+    </body>
+  </html>
+

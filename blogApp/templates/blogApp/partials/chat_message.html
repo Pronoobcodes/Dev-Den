@@ -1,0 +1,16 @@
+<div id="message-{{ message.pk }}" data-message-id="{{ message.pk }}" data-message-sender="{{ message.sender_id }}" data-message-read="{% if message.read %}true{% else %}false{% endif %}" class="bubble-in flex items-end gap-2 {% if message.sender_id == current_user.pk %}justify-end{% endif %}">
+  {% if message.sender_id != current_user.pk and message.show_avatar %}
+    <img src="{{ message.sender.avatar_url }}" alt="{{ message.sender.display_name }}" class="mb-0.5 h-6 w-6 rounded-full object-cover">
+  {% elif message.sender_id != current_user.pk %}
+    <span class="h-6 w-6 shrink-0"></span>
+  {% endif %}
+  <div class="group relative max-w-[82%]">
+    <div class="{% if message.sender_id == current_user.pk %}rounded-2xl rounded-br-md bg-gradient-to-br from-indigo-500 to-blue-600 text-white shadow-lg shadow-indigo-900/20{% else %}rounded-2xl rounded-bl-md border border-white/[.07] bg-white/[.045] text-slate-200{% endif %} chat-message-body px-3.5 py-2.5 text-xs leading-5">{{ message.body }}</div>
+    <span class="pointer-events-none absolute -bottom-5 {% if message.sender_id == current_user.pk %}right-8{% else %}left-1{% endif %} hidden whitespace-nowrap text-[9px] text-slate-600 group-hover:block">{{ message.local_time }}</span>
+  </div>
+  {% if message.sender_id == current_user.pk %}
+    <span class="mb-0.5 shrink-0 text-[9px] text-slate-600" data-message-status>
+      {% if message.read %}<i data-lucide="check-check" class="h-3 w-3 text-indigo-300"></i>{% else %}<i data-lucide="check" class="h-3 w-3"></i>{% endif %}
+    </span>
+  {% endif %}
+</div>

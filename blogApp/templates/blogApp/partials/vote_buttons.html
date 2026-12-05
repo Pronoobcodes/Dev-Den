@@ -1,0 +1,24 @@
+{% load blog_extras %}
+{% with vote_layout|default:"card" as layout %}
+{% if layout == "detail-rail" %}
+<div class="vote-box flex flex-col items-center gap-1" id="vote-post-{{ post.pk }}">
+{% elif layout == "detail-mobile" %}
+<div class="vote-box flex items-center gap-2" id="vote-post-{{ post.pk }}">
+{% else %}
+<div class="vote-box flex flex-col items-center gap-1 rounded-xl border border-white/[.06] bg-black/20 px-2 py-2" id="vote-post-{{ post.pk }}">
+{% endif %}
+  {% if request.user.is_authenticated %}
+  <button type="button" hx-post="{% url 'upvote-post' post.pk %}" hx-target="closest .vote-box" hx-swap="outerHTML" hx-vals='{"layout":"{{ layout }}"}' aria-label="Upvote" class="{% if layout == 'detail-mobile' %}grid h-9 w-9 place-items-center rounded-xl{% else %}rounded-md p-1{% endif %} {% if post.user_upvoted %}text-indigo-300{% else %}text-slate-500 hover:text-indigo-300{% endif %}">
+    <i data-lucide="{% if layout == 'card' %}chevron-up{% else %}arrow-up{% endif %}" class="h-4 w-4"></i>
+  </button>
+  <span class="text-xs font-semibold">{{ post.vote_score|default:0 }}</span>
+  <button type="button" hx-post="{% url 'downvote-post' post.pk %}" hx-target="closest .vote-box" hx-swap="outerHTML" hx-vals='{"layout":"{{ layout }}"}' aria-label="Downvote" class="{% if layout == 'detail-mobile' %}grid h-9 w-9 place-items-center rounded-xl{% else %}rounded-md p-1{% endif %} {% if post.user_downvoted %}text-rose-300{% else %}text-slate-500 hover:text-rose-300{% endif %}">
+    <i data-lucide="{% if layout == 'card' %}chevron-down{% else %}arrow-down{% endif %}" class="h-4 w-4"></i>
+  </button>
+  {% else %}
+  <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}" class="{% if layout == 'detail-mobile' %}grid h-9 w-9 place-items-center rounded-xl{% else %}rounded-md p-1{% endif %} text-slate-500 hover:text-indigo-300" aria-label="Sign in to upvote"><i data-lucide="{% if layout == 'card' %}chevron-up{% else %}arrow-up{% endif %}" class="h-4 w-4"></i></a>
+  <span class="text-xs font-semibold">{{ post.vote_score|default:0 }}</span>
+  <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}" class="{% if layout == 'detail-mobile' %}grid h-9 w-9 place-items-center rounded-xl{% else %}rounded-md p-1{% endif %} text-slate-500 hover:text-rose-300" aria-label="Sign in to downvote"><i data-lucide="{% if layout == 'card' %}chevron-down{% else %}arrow-down{% endif %}" class="h-4 w-4"></i></a>
+  {% endif %}
+</div>
+{% endwith %}

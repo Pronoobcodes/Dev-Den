@@ -1,0 +1,35 @@
+<aside class="space-y-4 lg:sticky lg:top-24">
+  <div class="glass rounded-2xl p-4">
+    <h3 class="text-xs font-semibold text-white">Create something</h3>
+    <p class="mt-2 text-[10px] leading-5 text-slate-500">Share an idea with the community.</p>
+    <a href="{% url 'create-post' %}" hx-boost="false" class="btn-primary mt-4 flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[10px] font-semibold"><i data-lucide="square-pen" class="h-3.5 w-3.5"></i>Create post</a>
+  </div>
+  <div class="glass rounded-2xl p-4">
+    <h3 class="text-xs font-semibold">Trending topics</h3>
+    <div class="mt-3 space-y-2">
+      {% for category in categories|slice:":6" %}
+      <a href="{% url 'home' %}?category={{ category.pk }}" class="flex items-center justify-between rounded-lg px-2 py-2 text-[10px] text-slate-400 hover:bg-white/[.04]"><span>{{ category.name }}</span><span>{{ category.post_count }}</span></a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="glass rounded-2xl p-4">
+    <h3 class="text-xs font-semibold">Top contributors</h3>
+    <div class="mt-3 space-y-3">
+      {% for author in top_contributors %}
+      <a href="{% url 'profile' author.pk %}" class="flex items-center gap-2 text-[10px]"><img src="{{ author.avatar_url }}" alt="{{ author.display_name }}" class="h-7 w-7 rounded-full"><span class="flex-1 text-slate-300">{{ author.display_name }}</span><span class="text-slate-600">{{ author.contribution_score }}</span></a>
+      {% empty %}<p class="text-[10px] text-slate-600">No contributors yet.</p>{% endfor %}
+    </div>
+  </div>
+  <div class="glass rounded-2xl p-4">
+    <div class="flex justify-between"><h3 class="text-xs font-semibold">Recent activity</h3><a href="{% url 'activity-page' %}" class="text-[9px] text-indigo-300">View all</a></div>
+    <div class="mt-3 space-y-3">
+      {% for item in recent_activity %}
+      <div class="text-[9px] leading-4 text-slate-500">
+        {% if item.actor %}<a href="{% url 'profile' item.actor.pk %}" class="text-slate-300">{{ item.actor.display_name }}</a>{% endif %}
+        {% if item.type == "post" %}published{% elif item.type == "comment" %}commented{% else %}joined{% endif %}
+        {% if item.post %}<a href="{% url 'post' item.post.pk %}" class="text-indigo-300">{{ item.post.title }}</a>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</aside>

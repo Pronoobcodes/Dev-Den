@@ -1,0 +1,11 @@
+{% load blog_extras %}
+<div class="space-y-4">
+{% for post in posts %}
+  {% include "blogApp/partials/post_card.html" %}
+{% endfor %}
+</div>
+{% if next_page %}
+<div hx-get="{% query_replace page=next_page %}" hx-trigger="revealed" hx-swap="outerHTML" hx-indicator=".feed-skeleton"></div>
+{% else %}
+<p class="py-6 text-center text-[10px] text-slate-600">All caught up</p>
+{% endif %}

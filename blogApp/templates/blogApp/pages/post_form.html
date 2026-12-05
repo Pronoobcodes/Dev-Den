@@ -1,0 +1,445 @@
+{% extends "blogApp/base.html" %}
+{% load blog_extras %}
+
+{% block title %}{% if post %}Edit {{ post.title }}{% else %}Create a post{% endif %} — DevBlog{% endblock %}
+
+{% block content %}
+{{ editor_initial_state|json_script:"post-editor-initial-state" }}
+<div id="post-editor" class="pb-28" x-data="postEditor(JSON.parse(document.getElementById('post-editor-initial-state').textContent))" @keydown.window="shortcut($event)" @resize.window="desktop=window.matchMedia('(min-width:1024px)').matches" @beforeunload.window="if(dirty)$event.returnValue='You have unsaved changes.'">
+  <section class="relative flex flex-col justify-between gap-5 overflow-hidden pb-8 pt-2 sm:flex-row sm:items-end sm:pt-6">
+    <div class="absolute -right-10 top-0 -z-10 h-64 w-64 animate-float rounded-full bg-indigo-500/15 blur-[95px]"></div>
+    <div class="mesh absolute inset-0 -z-10 opacity-30"></div>
+    <div class="animate-[rise_.65s_ease_both]">
+      <div class="flex items-center gap-2 text-[11px] text-slate-500">
+        <a href="{% url 'home' %}" class="hover:text-white">Home</a><i data-lucide="chevron-right" class="h-3 w-3"></i>
+        <span>{% if post %}Edit Post / {{ post.title }}{% else %}Create Post{% endif %}</span>
+      </div>
+      <h1 class="mt-4 text-3xl font-bold tracking-[-.055em] text-white sm:text-4xl">{% if post %}Edit your post{% else %}Create a new post{% endif %}</h1>
+      <p class="mt-2 text-sm text-slate-400">Share something worth discussing.</p>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="flex items-center gap-2 rounded-full border border-emerald-400/15 bg-emerald-400/[.06] px-3 py-1.5 text-[10px] text-emerald-300">
+        <span class="relative h-1.5 w-1.5 rounded-full bg-emerald-400"><span class="absolute inset-0 animate-ping rounded-full bg-emerald-300"></span></span>
+        <span x-text="savedAt?'Draft saved locally':'Autosave is ready'">Autosave is ready</span>
+      </span>
+      <button type="button" @click="discard()" class="text-xs text-slate-500 hover:text-white">Discard</button>
+    </div>
+  </section>
+
+  <div x-cloak x-show="hasRestore" x-transition class="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-indigo-400/20 bg-indigo-400/[.06] px-4 py-3">
+    <i data-lucide="history" class="h-4 w-4 text-indigo-300"></i>
+    <p class="flex-1 text-xs text-slate-300">A saved draft is available on this device.</p>
+    <button type="button" @click="restoreDraft()" class="text-xs font-semibold text-indigo-300 hover:text-white">Restore</button>
+    <button type="button" @click="dismissRestore()" class="text-xs text-slate-500 hover:text-white">Dismiss</button>
+  </div>
+  <p x-cloak x-show="draftError" x-text="draftError" class="mb-4 text-xs text-rose-300" role="alert"></p>
+
+  <div class="mb-4 flex rounded-xl border border-white/[.08] bg-white/[.025] p-1 md:hidden">
+    <button type="button" @click="mobileTab='write'" class="flex-1 rounded-lg py-2 text-xs" :class="mobileTab==='write'?'bg-white/[.09] text-white':'text-slate-500'">Write</button>
+    <button type="button" @click="mobileTab='preview'" class="flex-1 rounded-lg py-2 text-xs" :class="mobileTab==='preview'?'bg-white/[.09] text-white':'text-slate-500'">Preview</button>
+  </div>
+
+  <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(330px,.85fr)]">
+    <section x-show="mobileTab==='write'||desktop" class="glass rounded-2xl p-4 animate-[rise_.65s_.08s_ease_both] sm:p-6">
+      <form id="post-form" method="post" action="{% if post %}{% url 'update-post' post.pk %}{% else %}{% url 'create-post' %}{% endif %}" enctype="multipart/form-data" hx-boost="false" @submit="validateSubmit($event)">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="mb-5 rounded-xl border border-rose-400/25 bg-rose-400/[.06] p-4" role="alert">
+          <h2 class="text-xs font-semibold text-rose-200">There’s a little more to do</h2>
+          {% for error in form.non_field_errors %}<p class="mt-1 text-[11px] text-rose-200/70">{{ error }}</p>{% endfor %}
+        </div>
+        {% endif %}
+        <div x-cloak x-show="showErrors" x-transition class="mb-5 rounded-xl border border-rose-400/25 bg-rose-400/[.06] p-4 animate-shake" role="alert">
+          <div class="flex gap-3"><i data-lucide="circle-alert" class="mt-0.5 h-4 w-4 text-rose-300"></i><div>
+            <h2 class="text-xs font-semibold text-rose-200">There’s a little more to do</h2>
+            <p class="mt-1 text-[11px] text-rose-200/70">Please add a title, choose a category, and write the body of your post.</p>
+          </div></div>
+        </div>
+
+        <div class="title-wrap relative">
+          <label for="post-title" class="mb-2 block text-[10px] font-semibold uppercase tracking-[.15em] text-slate-500">Post title</label>
+          <input id="post-title" name="title" type="text" maxlength="120" required x-ref="title" x-model="title" @input="changed()" hx-post="{% url 'post-preview' %}" hx-trigger="input changed delay:500ms" hx-target="#preview-content" hx-include="#post-title, #post-description, #post-category" placeholder="Give your idea a great title..." class="w-full border-0 bg-transparent py-2 text-2xl font-semibold leading-tight tracking-[-.04em] text-white outline-none placeholder:text-slate-600 sm:text-[28px]">
+          <div class="focusline h-px bg-gradient-to-r from-indigo-400 via-blue-400 to-transparent"></div>
+          <div class="mt-2 flex items-center justify-between">
+            {% for error in form.title.errors %}<span class="text-[10px] text-rose-300">{{ error }}</span>{% endfor %}
+            <span class="ml-auto text-[10px] tabular-nums" :class="title.length>110?'text-rose-300':title.length>95?'text-amber-300':'text-slate-600'" x-text="`${title.length} / 120`">0 / 120</span>
+          </div>
+        </div>
+
+        <div class="mt-7">
+          <div class="flex items-center justify-between">
+            <label for="post-category" class="text-[10px] font-semibold uppercase tracking-[.15em] text-slate-500">Choose a category</label>
+            <a href="{% url 'categories' %}" class="text-[10px] text-indigo-300 hover:text-white">Browse all categories <i data-lucide="arrow-up-right" class="inline h-3 w-3"></i></a>
+          </div>
+          <input id="post-category" name="category" type="text" maxlength="50" required x-ref="category" x-model="category" @input="changed()" hx-post="{% url 'post-preview' %}" hx-trigger="input changed delay:500ms" hx-target="#preview-content" hx-include="#post-title, #post-description, #post-category" placeholder="Select a category or enter a new one" class="input-field mt-3 h-11 w-full rounded-xl px-3 text-xs">
+          <div class="mt-3 flex flex-wrap gap-2">
+            {% for category in categories %}
+            <button type="button" data-category="{{ category.name }}" @click="chooseCategory($el.dataset.category)" :aria-pressed="category===$el.dataset.category" class="flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[11px] transition duration-200 active:scale-95 {{ category.color|category_classes:'pill' }}">
+              <span class="h-1.5 w-1.5 rounded-full {{ category.color|category_classes:'dot' }}"></span>{{ category.name }}
+            </button>
+            {% empty %}
+            <p class="text-[10px] text-slate-500">There are no categories yet. Enter a name to create one.</p>
+            {% endfor %}
+          </div>
+          {% for error in form.category.errors %}<p class="mt-2 text-[10px] text-rose-300">{{ error }}</p>{% endfor %}
+          <p x-cloak x-show="showErrors&&!category.trim()" class="mt-2 text-[10px] text-rose-300">Choose or enter a category.</p>
+        </div>
+
+        <div class="mt-7">
+          <div class="mb-2 flex items-center justify-between">
+            <label for="post-image" class="text-[10px] font-semibold uppercase tracking-[.15em] text-slate-500">Cover image <span class="font-normal normal-case tracking-normal text-slate-600">Optional</span></label>
+            <span class="text-[10px] text-slate-600">16:9 looks best</span>
+          </div>
+          <input id="post-image" name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="sr-only" x-ref="imageInput" @change="selectImage($event)">
+          <div x-show="!imagePreview" @dragover.prevent="dragging=true" @dragleave.prevent="dragging=false" @drop.prevent="selectDropped($event)" @click="$refs.imageInput.click()" @keydown.enter="$refs.imageInput.click()" tabindex="0" role="button" aria-label="Upload a cover image" class="dropzone cursor-pointer rounded-2xl border border-dashed border-white/[.14] bg-white/[.015] px-4 py-7 text-center hover:border-indigo-400/50 hover:bg-indigo-400/[.025]" :class="dragging?'drag':''">
+            <span class="mx-auto grid h-10 w-10 place-items-center rounded-xl border border-white/[.08] bg-white/[.03] text-indigo-300"><i data-lucide="cloud-upload" class="h-5 w-5"></i></span>
+            <p class="mt-3 text-xs text-slate-300">Drag an image here <span class="text-slate-600">or</span> <span class="text-indigo-300">browse</span></p>
+            <p class="mt-1.5 text-[10px] text-slate-600">PNG, JPG, WebP or GIF · up to 8 MB</p>
+          </div>
+          <div x-cloak x-show="imagePreview" x-transition class="relative overflow-hidden rounded-2xl border border-white/10">
+            <img :src="imagePreview" alt="Cover image preview" class="max-h-56 w-full object-cover">
+            <div class="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/80 to-transparent px-4 pb-3 pt-10">
+              <span class="text-[10px] text-white" x-text="imageName"></span>
+              <button type="button" @click="removeImage()" class="rounded-lg bg-black/50 px-2.5 py-1.5 text-[10px] text-white hover:bg-rose-500/80">Remove</button>
+            </div>
+          </div>
+          {% if post and post.image %}
+          <label x-show="editing" class="mt-3 flex items-center gap-2 text-[10px] text-slate-500">
+            <input type="checkbox" name="image-clear" value="on" x-model="clearImage" @change="changed()" class="rounded border-white/20 bg-white/5 text-rose-400">
+            Remove the current cover image
+          </label>
+          {% endif %}
+          {% for error in form.image.errors %}<p class="mt-2 text-[10px] text-rose-300" role="alert">{{ error }}</p>{% endfor %}
+          <p x-cloak x-show="imageError" x-text="imageError" class="mt-2 text-[10px] text-rose-300" role="alert"></p>
+        </div>
+
+        <div class="mt-7">
+          <div class="mb-2 flex items-center justify-between">
+            <label for="post-description" class="text-[10px] font-semibold uppercase tracking-[.15em] text-slate-500">Your story</label>
+            <span class="text-[10px] text-slate-600">Take your time. Good ideas deserve it.</span>
+          </div>
+          <div class="overflow-hidden rounded-2xl border border-white/[.08] bg-black/20 focus-within:border-indigo-400/35 focus-within:shadow-[0_0_35px_rgba(99,102,241,.08)]">
+            <div class="sticky top-20 z-10 flex flex-wrap items-center gap-1 border-b border-white/[.07] bg-[#11131b]/95 p-2 backdrop-blur" role="toolbar" aria-label="Text formatting">
+              <button type="button" @click="format('**','**')" title="Bold (Ctrl+B)" aria-label="Bold" class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-white/[.08] hover:text-white"><i data-lucide="bold" class="h-4 w-4"></i></button>
+              <button type="button" @click="format('*','*')" title="Italic (Ctrl+I)" aria-label="Italic" class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-white/[.08] hover:text-white"><i data-lucide="italic" class="h-4 w-4"></i></button>
+              <span class="mx-1 h-4 w-px bg-white/10"></span>
+              <button type="button" @click="format('## ','')" title="Heading" aria-label="Heading" class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-white/[.08] hover:text-white"><i data-lucide="heading-2" class="h-4 w-4"></i></button>
+              <button type="button" @click="format('> ','')" title="Quote" aria-label="Quote" class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-white/[.08] hover:text-white"><i data-lucide="text-quote" class="h-4 w-4"></i></button>
+              <button type="button" @click="format('`','`')" title="Inline code" aria-label="Inline code" class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-white/[.08] hover:text-white"><i data-lucide="code-2" class="h-4 w-4"></i></button>
+              <button type="button" @click="format('[','](https://)')" title="Link (Ctrl+K)" aria-label="Insert link" class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-white/[.08] hover:text-white"><i data-lucide="link" class="h-4 w-4"></i></button>
+              <span class="mx-1 h-4 w-px bg-white/10"></span>
+              <button type="button" @click="format('- ','')" title="Bulleted list" aria-label="Bulleted list" class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-white/[.08] hover:text-white"><i data-lucide="list" class="h-4 w-4"></i></button>
+              <button type="button" @click="format('1. ','')" title="Numbered list" aria-label="Numbered list" class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-white/[.08] hover:text-white"><i data-lucide="list-ordered" class="h-4 w-4"></i></button>
+              <button type="button" @click="$refs.imageInput.click()" title="Add cover image" aria-label="Add image" class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-white/[.08] hover:text-white"><i data-lucide="image" class="h-4 w-4"></i></button>
+              <span class="ml-auto hidden text-[9px] text-slate-600 sm:block">Markdown shortcuts supported</span>
+            </div>
+            <textarea id="post-description" name="description" rows="13" required x-ref="description" x-model="description" @input="changed();grow($event)" hx-post="{% url 'post-preview' %}" hx-trigger="input changed delay:500ms" hx-target="#preview-content" hx-include="#post-title, #post-description, #post-category" placeholder="Start with the idea you can’t stop thinking about..." class="min-h-[300px] w-full resize-none bg-transparent px-4 py-4 font-mono text-[13px] leading-[1.9] text-slate-300 outline-none placeholder:font-sans placeholder:text-slate-600 sm:px-5" spellcheck="true">{{ form.description.value|default_if_none:"" }}</textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/[.06] px-4 py-2.5 text-[10px] text-slate-600">
+              <span><strong class="font-medium text-slate-400" x-text="wordCount">0</strong> words <span class="mx-1 text-slate-700">·</span><strong class="font-medium text-slate-400" x-text="readTime">1 min</strong> read</span>
+              <span class="flex items-center gap-1.5"><i data-lucide="sparkles" class="sparkle h-3 w-3 text-indigo-300"></i>Markdown supported</span>
+            </div>
+          </div>
+          {% for error in form.description.errors %}<p class="mt-2 text-[10px] text-rose-300">{{ error }}</p>{% endfor %}
+          <p x-cloak x-show="showErrors&&!description.trim()" class="mt-2 text-[10px] text-rose-300">Post content is required.</p>
+        </div>
+      </form>
+    </section>
+
+    <aside x-show="mobileTab==='preview'||desktop" class="space-y-4 animate-[rise_.65s_.17s_ease_both] lg:sticky lg:top-24">
+      <div class="glass overflow-hidden rounded-2xl">
+        <div class="flex items-center justify-between border-b border-white/[.07] px-4 py-3.5">
+          <div class="flex items-center gap-2">
+            <span class="grid h-7 w-7 place-items-center rounded-lg bg-indigo-400/10 text-indigo-300"><i data-lucide="scan-eye" class="h-4 w-4"></i></span>
+            <div><h2 class="text-xs font-semibold text-slate-200">Live preview</h2><p class="mt-0.5 text-[9px] text-slate-600">Rendered by the server as you write</p></div>
+          </div>
+          <div class="flex rounded-lg bg-white/[.04] p-0.5">
+            <button type="button" @click="previewMode='card'" class="rounded-md px-2 py-1 text-[9px]" :class="previewMode==='card'?'bg-white/[.1] text-white':'text-slate-500'">Card</button>
+            <button type="button" @click="previewMode='article'" class="rounded-md px-2 py-1 text-[9px]" :class="previewMode==='article'?'bg-white/[.1] text-white':'text-slate-500'">Article</button>
+          </div>
+        </div>
+        <div id="preview-content" class="p-4">
+          {% include "blogApp/partials/post_form_preview.html" %}
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-4" x-data="{tipsOpen:true}">
+        <button type="button" @click="tipsOpen=!tipsOpen" class="flex w-full items-center justify-between text-left">
+          <span class="flex items-center gap-2 text-xs font-semibold text-slate-200"><i data-lucide="lightbulb" class="h-4 w-4 text-amber-300"></i>Writing tips</span>
+          <i data-lucide="chevron-down" class="h-4 w-4 text-slate-500 transition" :class="tipsOpen?'rotate-180':''"></i>
+        </button>
+        <div x-show="tipsOpen" x-collapse class="mt-4 space-y-3">
+          <div class="flex gap-2.5"><i data-lucide="target" class="mt-0.5 h-3.5 w-3.5 text-indigo-300"></i><p class="text-[10px] leading-4 text-slate-400">Lead with the idea, then give readers context.</p></div>
+          <div class="flex gap-2.5"><i data-lucide="align-left" class="mt-0.5 h-3.5 w-3.5 text-violet-300"></i><p class="text-[10px] leading-4 text-slate-400">Short paragraphs make long thoughts easier to follow.</p></div>
+          <div class="flex gap-2.5"><i data-lucide="messages-square" class="mt-0.5 h-3.5 w-3.5 text-cyan-300"></i><p class="text-[10px] leading-4 text-slate-400">End with a question to invite conversation.</p></div>
+          <div class="flex gap-2.5"><i data-lucide="check-check" class="mt-0.5 h-3.5 w-3.5 text-emerald-300"></i><p class="text-[10px] leading-4 text-slate-400">Preview your post before you publish.</p></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  {% if post %}
+  <section class="mt-8 rounded-2xl border border-rose-400/20 bg-rose-400/[.025] p-5">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div><h2 class="text-sm font-semibold text-rose-200">Delete this post</h2><p class="mt-1 text-xs text-slate-500">Permanently remove this post and its discussion. This can’t be undone.</p></div>
+      <button type="button" @click="confirmDelete()" class="self-start rounded-xl border border-rose-400/25 px-4 py-2.5 text-xs font-medium text-rose-300 transition hover:bg-rose-400/10 sm:self-auto">Delete post</button>
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="fixed inset-x-0 bottom-0 z-30 border-t border-white/[.08] bg-[#0b0c12]/90 px-4 py-3 backdrop-blur-xl animate-[rise_.5s_.2s_ease_both]">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3">
+      <div class="hidden items-center gap-2 sm:flex">
+        <span class="h-1.5 w-1.5 rounded-full" :class="dirty?'animate-pulse bg-amber-400':'bg-emerald-400'"></span>
+        <span class="text-[11px]" :class="dirty?'text-amber-300':'text-slate-500'" x-text="dirty?'Unsaved changes':'All changes saved locally'">All changes saved locally</span>
+      </div>
+      <div class="ml-auto flex items-center gap-2">
+        <a href="{% if post %}{% url 'post' post.pk %}{% else %}{% url 'home' %}{% endif %}" class="hidden rounded-xl px-3 py-2.5 text-xs text-slate-500 hover:text-white sm:block">Cancel</a>
+        <button type="button" @click="saveDraft(true)" class="rounded-xl border border-white/[.1] bg-white/[.035] px-3 py-2.5 text-xs font-medium text-slate-300 transition hover:bg-white/[.08] active:scale-[.97]">Save draft</button>
+        <button type="submit" form="post-form" :disabled="submitting" class="btn-sheen flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-indigo-600/20 transition hover:brightness-110 active:scale-[.97] disabled:cursor-wait disabled:opacity-70">
+          <span x-text="editing?'Save changes':'Publish post'">{% if post %}Save changes{% else %}Publish post{% endif %}</span>
+          <i x-show="!submitting" data-lucide="arrow-up-right" class="h-3.5 w-3.5"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+window.postEditor = function(initial) {
+  return {
+    editing: initial.editing,
+    title: initial.title,
+    description: initial.description,
+    category: initial.category,
+    imagePreview: initial.imageUrl,
+    imageName: initial.imageName,
+    originalImageUrl: initial.imageUrl,
+    draftKey: initial.draftKey,
+    cancelUrl: initial.cancelUrl,
+    deleteUrl: initial.deleteUrl,
+    previewMode: 'card',
+    mobileTab: 'write',
+    desktop: window.matchMedia('(min-width:1024px)').matches,
+    showErrors: false,
+    submitting: false,
+    dirty: false,
+    savedAt: false,
+    hasRestore: false,
+    restoreData: null,
+    clearImage: false,
+    dragging: false,
+    imageError: '',
+    draftError: '',
+    autosaveTimer: null,
+    get wordCount() {
+      return this.description.trim() ? this.description.trim().split(/\s+/).length : 0;
+    },
+    get readTime() {
+      return Math.max(1, Math.round(this.wordCount / 200));
+    },
+    init() {
+      this.readDraft();
+      this.autosaveTimer = window.setInterval(() => {
+        if (this.dirty && !this.draftError) this.saveDraft(false);
+      }, 5000);
+      this.$nextTick(() => this.grow({target:this.$refs.description}));
+    },
+    destroy() {
+      if (this.autosaveTimer) window.clearInterval(this.autosaveTimer);
+      if (this.imagePreview && this.imagePreview.startsWith('blob:')) URL.revokeObjectURL(this.imagePreview);
+    },
+    readDraft() {
+      try {
+        const saved = localStorage.getItem(this.draftKey);
+        if (!saved) return;
+        const draft = JSON.parse(saved);
+        if (
+          !draft ||
+          typeof draft !== 'object' ||
+          Array.isArray(draft) ||
+          typeof draft.title !== 'string' ||
+          typeof draft.description !== 'string' ||
+          typeof draft.category !== 'string'
+        ) throw new Error('Saved draft data is invalid.');
+        this.restoreData = draft;
+        this.hasRestore = Boolean(
+          (draft.title || draft.description || draft.category) &&
+          (draft.title !== this.title || draft.description !== this.description || draft.category !== this.category)
+        );
+      } catch (error) {
+        console.error('Unable to read the saved draft:', error);
+        this.draftError = 'The saved draft could not be read.';
+        window.toast.error(this.draftError);
+      }
+    },
+    changed() {
+      this.dirty = true;
+      this.savedAt = false;
+      this.draftError = '';
+    },
+    chooseCategory(value) {
+      this.category = value;
+      this.changed();
+      this.$nextTick(() => this.$refs.category.dispatchEvent(new Event('input', {bubbles:true})));
+    },
+    grow(event) {
+      event.target.style.height = 'auto';
+      event.target.style.height = Math.max(300, event.target.scrollHeight) + 'px';
+    },
+    format(before, after) {
+      const field = this.$refs.description;
+      const start = field.selectionStart;
+      const end = field.selectionEnd;
+      const selected = field.value.slice(start, end) || 'text';
+      this.description = field.value.slice(0, start) + before + selected + after + field.value.slice(end);
+      this.changed();
+      this.$nextTick(() => {
+        field.focus();
+        field.setSelectionRange(start + before.length, start + before.length + selected.length);
+        field.dispatchEvent(new Event('input', {bubbles:true}));
+      });
+    },
+    shortcut(event) {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === 'b') {
+        event.preventDefault();
+        this.format('**', '**');
+      } else if (key === 'i') {
+        event.preventDefault();
+        this.format('*', '*');
+      } else if (key === 'k' && document.activeElement === this.$refs.description) {
+        event.preventDefault();
+        this.format('[', '](https://)');
+      }
+    },
+    selectImage(event) {
+      const file = event.target.files && event.target.files[0];
+      if (file) this.processImage(file);
+    },
+    selectDropped(event) {
+      this.dragging = false;
+      const file = event.dataTransfer.files && event.dataTransfer.files[0];
+      if (!file) return;
+      try {
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        this.$refs.imageInput.files = transfer.files;
+      } catch (error) {
+        console.error('Unable to attach the dropped image:', error);
+        this.imageError = 'Use the browse button to select this image.';
+        return;
+      }
+      this.processImage(file);
+    },
+    processImage(file) {
+      const extension = file.name.split('.').pop().toLowerCase();
+      const allowedTypes = ['image/png','image/jpeg','image/webp','image/gif'];
+      const allowedExtensions = ['png','jpg','jpeg','webp','gif'];
+      if ((file.type && !allowedTypes.includes(file.type)) || !allowedExtensions.includes(extension)) {
+        this.imageError = 'Use a PNG, JPG, WebP, or GIF image.';
+        this.$refs.imageInput.value = '';
+        return;
+      }
+      if (file.size > 8 * 1024 * 1024) {
+        this.imageError = 'Image is too large. Choose a file under 8 MB.';
+        this.$refs.imageInput.value = '';
+        return;
+      }
+      if (this.imagePreview && this.imagePreview.startsWith('blob:')) URL.revokeObjectURL(this.imagePreview);
+      this.clearImage = false;
+      this.imageError = '';
+      this.imageName = file.name;
+      this.imagePreview = URL.createObjectURL(file);
+      this.changed();
+    },
+    removeImage() {
+      if (this.imagePreview && this.imagePreview.startsWith('blob:')) URL.revokeObjectURL(this.imagePreview);
+      this.imagePreview = '';
+      this.imageName = '';
+      this.$refs.imageInput.value = '';
+      this.clearImage = this.editing && Boolean(this.originalImageUrl);
+      this.changed();
+    },
+    saveDraft(showToast) {
+      try {
+        localStorage.setItem(this.draftKey, JSON.stringify({
+          title: this.title,
+          description: this.description,
+          category: this.category,
+          savedAt: Date.now()
+        }));
+        this.dirty = false;
+        this.savedAt = true;
+        this.draftError = '';
+        if (showToast) this.$store.toasts.add('success', 'Draft saved on this device');
+      } catch (error) {
+        console.error('Unable to save the draft:', error);
+        this.draftError = 'The draft could not be saved in this browser.';
+        this.$store.toasts.add('error', this.draftError);
+      }
+    },
+    clearDraft() {
+      try {
+        localStorage.removeItem(this.draftKey);
+      } catch (error) {
+        console.error('Unable to clear the saved draft:', error);
+        this.$store.toasts.add('error', 'Unable to clear the saved draft.');
+      }
+    },
+    restoreDraft() {
+      if (!this.restoreData) return;
+      this.title = this.restoreData.title || '';
+      this.description = this.restoreData.description || '';
+      this.category = this.restoreData.category || '';
+      this.hasRestore = false;
+      this.changed();
+      this.$nextTick(() => {
+        this.grow({target:this.$refs.description});
+        this.$refs.description.dispatchEvent(new Event('input', {bubbles:true}));
+        this.$refs.title.dispatchEvent(new Event('input', {bubbles:true}));
+      });
+    },
+    dismissRestore() {
+      this.hasRestore = false;
+      this.clearDraft();
+    },
+    discard() {
+      this.$store.confirm.open({
+        title: 'Discard changes?',
+        message: 'Your unsaved changes and local draft will be removed.',
+        confirmText: 'Discard',
+        danger: true,
+        onConfirm: () => {
+          this.clearDraft();
+          this.dirty = false;
+          window.location.href = this.cancelUrl;
+        }
+      });
+    },
+    confirmDelete() {
+      this.$store.confirm.open({
+        title: 'Delete this post?',
+        message: 'This is permanent. Type the post title below to confirm.',
+        confirmText: 'Delete post',
+        danger: true,
+        phrase: this.title,
+        formAction: this.deleteUrl
+      });
+    },
+    validateSubmit(event) {
+      if (!this.title.trim() || !this.category.trim() || !this.description.trim() || this.imageError) {
+        event.preventDefault();
+        this.showErrors = true;
+        document.querySelector('#post-form').scrollIntoView({behavior:'smooth',block:'start'});
+        return;
+      }
+      this.submitting = true;
+      this.dirty = false;
+      this.clearDraft();
+    }
+  };
+};
+</script>
+{% endblock %}

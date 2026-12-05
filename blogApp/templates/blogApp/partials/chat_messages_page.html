@@ -1,0 +1,20 @@
+{% if thread.has_more and thread.oldest_message_id %}
+  <div id="older-messages" class="flex justify-center py-2" hx-get="{% url 'private-messages' other.username %}?before={{ thread.oldest_message_id }}{% if thread.first_unread_id %}&amp;unread_marker={{ thread.first_unread_id }}{% endif %}" hx-trigger="click" hx-target="#older-messages" hx-swap="outerHTML">
+    <button type="button" class="rounded-full border border-white/[.07] bg-white/[.025] px-3 py-1.5 text-[9px] text-slate-500 hover:text-slate-200">Load older messages</button>
+  </div>
+{% endif %}
+{% for day in thread.day_groups %}
+  <div class="flex justify-center py-2">
+    <span class="glass rounded-full px-3 py-1 text-[9px] text-slate-500">{{ day.label }}</span>
+  </div>
+  {% for message in day.messages %}
+    {% if thread.first_unread_id == message.pk %}
+      <div class="my-2 flex items-center gap-3" role="separator" aria-label="Unread messages">
+        <span class="h-px flex-1 bg-indigo-400/20"></span>
+        <span class="text-[9px] font-medium text-indigo-300">New messages</span>
+        <span class="h-px flex-1 bg-indigo-400/20"></span>
+      </div>
+    {% endif %}
+    {% include "blogApp/partials/chat_message.html" %}
+  {% endfor %}
+{% endfor %}

@@ -1,0 +1,104 @@
+<header class="sticky top-3 z-50 mx-auto w-[calc(100%-1.5rem)] max-w-6xl px-0 animate-[slide-down_.45s_ease-out]" :class="scrolled?'scale-[.99]':''">
+  <nav class="glass flex items-center justify-between rounded-2xl px-4 py-3 transition-all duration-300 md:px-5" :class="scrolled?'shadow-2xl shadow-black/40':''" aria-label="Main navigation">
+    <a href="{% url 'home' %}" class="flex shrink-0 items-center gap-2.5">
+      <span class="grid h-8 w-8 place-items-center rounded-[10px] bg-gradient-to-br from-indigo-400 via-indigo-600 to-blue-500">
+        <i data-lucide="boxes" class="h-4 w-4"></i>
+      </span>
+      <span class="text-base font-bold tracking-[-.04em]">Dev<span class="text-indigo-300">Blog</span></span>
+    </a>
+
+    <div data-nav-list="desktop" class="relative hidden items-center gap-1 md:flex" @mouseleave="pillVisible=false">
+      <span class="absolute inset-y-1 rounded-lg bg-white/[.07] transition-all duration-300" :style="`left:${pillLeft}px;width:${pillWidth}px;opacity:${pillVisible?1:0}`"></span>
+      <a href="{% url 'home' %}" data-nav-name="Home" data-nav-group="desktop" @mouseenter="movePill($event)" @focus="movePill($event)" @click="active='Home'" class="relative flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs transition" :class="active==='Home'?'text-white':'text-slate-400 hover:text-slate-100'" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>Home</a>
+      <a href="{% url 'categories' %}" data-nav-name="Categories" data-nav-group="desktop" @mouseenter="movePill($event)" @focus="movePill($event)" @click="active='Categories'" class="relative flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs transition" :class="active==='Categories'?'text-white':'text-slate-400 hover:text-slate-100'" {% if request.resolver_match.url_name == 'categories' %}aria-current="page"{% endif %}>Categories</a>
+      <a href="{% url 'activity-page' %}" data-nav-name="Activity" data-nav-group="desktop" @mouseenter="movePill($event)" @focus="movePill($event)" @click="active='Activity'" class="relative flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs transition" :class="active==='Activity'?'text-white':'text-slate-400 hover:text-slate-100'" {% if request.resolver_match.url_name == 'activity-page' %}aria-current="page"{% endif %}>Activity</a>
+      <a href="{% url 'inbox' %}" data-nav-name="Messages" data-nav-group="desktop" @mouseenter="movePill($event)" @focus="movePill($event)" @click="active='Messages'" class="relative flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs transition" :class="active==='Messages'?'text-white':'text-slate-400 hover:text-slate-100'" {% if request.resolver_match.url_name == 'inbox' or request.resolver_match.url_name == 'private-messages' %}aria-current="page"{% endif %}>
+        Messages
+        <span id="nav-unread-desktop" x-show="loggedIn&&unread>0" x-text="unread" class="relative rounded-full bg-indigo-500/20 px-1.5 py-0.5 text-[9px] text-indigo-200">{{ unread_count }}</span>
+      </a>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button @click="openSearch()" class="btn-ghost hidden items-center gap-2 rounded-lg px-2.5 py-2 text-[9px] sm:flex" aria-label="Search DevBlog">
+        <i data-lucide="search" class="h-3.5 w-3.5"></i>
+        <span>Search</span>
+        <kbd class="rounded border border-white/10 px-1 py-0.5 text-[8px] text-slate-500">⌘K</kbd>
+      </button>
+      {% if request.user.is_authenticated %}
+        <div class="flex items-center gap-2">
+          <a href="{% url 'create-post' %}" class="btn-primary hidden h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold sm:flex">
+            <i data-lucide="plus" class="h-4 w-4"></i>
+            Create Post
+          </a>
+          <a href="{% url 'inbox' %}" class="btn-ghost relative grid h-9 w-9 place-items-center rounded-xl sm:hidden" aria-label="Messages">
+            <i data-lucide="message-circle" class="h-4 w-4"></i>
+            <span id="nav-unread-mobile" x-show="unread>0" x-text="unread" class="absolute -right-1 -top-1 min-w-4 rounded-full bg-indigo-500 px-1 text-center text-[8px] text-white" :aria-label="unread + ' unread messages'" aria-label="{{ unread_count }} unread messages"></span>
+          </a>
+          <div class="relative">
+            <button @click="avatarOpen=!avatarOpen" class="rounded-full ring-2 ring-transparent transition hover:ring-indigo-400/50" aria-label="Open account menu" :aria-expanded="avatarOpen">
+              <img class="h-9 w-9 rounded-full object-cover" src="{{ request.user.avatar_url }}" alt="{{ request.user.display_name }}">
+            </button>
+            <div x-cloak x-show="avatarOpen" @click.outside="avatarOpen=false" x-transition.origin.top.right class="glass absolute right-0 top-12 w-56 rounded-2xl p-2">
+              <div class="border-b border-white/[.06] px-3 py-2">
+                <p class="text-xs font-semibold">{{ request.user.display_name }}</p>
+                <p class="mt-1 text-[9px] text-slate-500">@{{ request.user.username }}</p>
+              </div>
+              <a href="{% url 'profile' request.user.pk %}" class="flex items-center gap-2 rounded-lg px-3 py-2.5 text-[10px] text-slate-300 hover:bg-white/[.05]">
+                <i data-lucide="user-round" class="h-3.5 w-3.5"></i>
+                My Profile
+              </a>
+              <a href="{% url 'update-user' %}" class="flex items-center gap-2 rounded-lg px-3 py-2.5 text-[10px] text-slate-300 hover:bg-white/[.05]">
+                <i data-lucide="settings-2" class="h-3.5 w-3.5"></i>
+                Update Profile
+              </a>
+              <a href="{% url 'inbox' %}" class="flex items-center gap-2 rounded-lg px-3 py-2.5 text-[10px] text-slate-300 hover:bg-white/[.05]">
+                <i data-lucide="inbox" class="h-3.5 w-3.5"></i>
+                Inbox
+              </a>
+              <a href="{% url 'activity-page' %}" class="flex items-center gap-2 rounded-lg px-3 py-2.5 text-[10px] text-slate-300 hover:bg-white/[.05]">
+                <i data-lucide="activity" class="h-3.5 w-3.5"></i>
+                Activity
+              </a>
+              <div class="my-1 border-t border-white/[.06]"></div>
+              <form method="post" action="{% url 'logout' %}" hx-boost="false">
+                {% csrf_token %}
+                <button type="submit" class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[10px] text-rose-300 hover:bg-rose-400/[.06]">
+                  <i data-lucide="log-out" class="h-3.5 w-3.5"></i>
+                  Log out
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <div class="flex items-center gap-2">
+          <a href="{% url 'login' %}" hx-boost="false" class="btn-ghost rounded-xl px-3 py-2 text-xs">Sign in</a>
+          <a href="{% url 'register' %}" hx-boost="false" class="btn-primary rounded-xl px-3 py-2 text-xs font-semibold">Get Started</a>
+        </div>
+      {% endif %}
+      <button @click="mobileOpen=!mobileOpen;document.body.style.overflow=mobileOpen?'hidden':''" class="btn-ghost grid h-9 w-9 place-items-center rounded-xl md:hidden" :aria-expanded="mobileOpen" aria-label="Toggle navigation">
+        <i :data-lucide="mobileOpen?'x':'menu'" class="h-4 w-4"></i>
+      </button>
+    </div>
+  </nav>
+
+  <div data-nav-list="mobile" x-cloak x-show="mobileOpen" x-transition class="glass mt-2 rounded-2xl p-3 md:hidden">
+    <button @click="openSearch();mobileOpen=false;document.body.style.overflow=''" class="input-field mb-2 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-xs text-slate-400">
+      <i data-lucide="search" class="h-4 w-4"></i>
+      Search posts and people
+    </button>
+    <a href="{% url 'home' %}" data-nav-name="Home" data-nav-group="mobile" @click="active='Home';mobileOpen=false;document.body.style.overflow=''" class="flex items-center justify-between rounded-xl px-3 py-3 text-xs" :class="active==='Home'?'bg-indigo-500/10 text-indigo-200':'text-slate-300'" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>Home</a>
+    <a href="{% url 'categories' %}" data-nav-name="Categories" data-nav-group="mobile" @click="active='Categories';mobileOpen=false;document.body.style.overflow=''" class="flex items-center justify-between rounded-xl px-3 py-3 text-xs" :class="active==='Categories'?'bg-indigo-500/10 text-indigo-200':'text-slate-300'" {% if request.resolver_match.url_name == 'categories' %}aria-current="page"{% endif %}>Categories</a>
+    <a href="{% url 'activity-page' %}" data-nav-name="Activity" data-nav-group="mobile" @click="active='Activity';mobileOpen=false;document.body.style.overflow=''" class="flex items-center justify-between rounded-xl px-3 py-3 text-xs" :class="active==='Activity'?'bg-indigo-500/10 text-indigo-200':'text-slate-300'" {% if request.resolver_match.url_name == 'activity-page' %}aria-current="page"{% endif %}>Activity</a>
+    <a href="{% url 'inbox' %}" data-nav-name="Messages" data-nav-group="mobile" @click="active='Messages';mobileOpen=false;document.body.style.overflow=''" class="flex items-center justify-between rounded-xl px-3 py-3 text-xs" :class="active==='Messages'?'bg-indigo-500/10 text-indigo-200':'text-slate-300'" {% if request.resolver_match.url_name == 'inbox' or request.resolver_match.url_name == 'private-messages' %}aria-current="page"{% endif %}>
+      Messages
+      <span id="nav-unread-mobile-menu" x-show="loggedIn&&unread>0" x-text="unread" class="rounded-full bg-indigo-500/20 px-2 py-0.5 text-[9px] text-indigo-200">{{ unread_count }}</span>
+    </a>
+    {% if not request.user.is_authenticated %}
+      <div class="mt-2 grid grid-cols-2 gap-2 border-t border-white/[.06] pt-3">
+        <a href="{% url 'login' %}" hx-boost="false" class="btn-ghost rounded-xl py-2.5 text-center text-xs">Sign in</a>
+        <a href="{% url 'register' %}" hx-boost="false" class="btn-primary rounded-xl py-2.5 text-center text-xs font-semibold">Get Started</a>
+      </div>
+    {% endif %}
+  </div>
+</header>

@@ -1,0 +1,3 @@
+<span id="nav-unread-desktop" hx-swap-oob="outerHTML" x-show="loggedIn&&unread>0" x-text="unread" class="relative rounded-full bg-indigo-500/20 px-1.5 py-0.5 text-[9px] text-indigo-200">{{ unread_count }}</span>
+<span id="nav-unread-mobile" hx-swap-oob="outerHTML" x-show="unread>0" x-text="unread" class="absolute -right-1 -top-1 min-w-4 rounded-full bg-indigo-500 px-1 text-center text-[8px] text-white" :aria-label="unread + ' unread messages'" aria-label="{{ unread_count }} unread messages">{{ unread_count }}</span>
+<span id="nav-unread-mobile-menu" hx-swap-oob="outerHTML" x-show="loggedIn&&unread>0" x-text="unread" class="rounded-full bg-indigo-500/20 px-2 py-0.5 text-[9px] text-indigo-200">{{ unread_count }}</span>

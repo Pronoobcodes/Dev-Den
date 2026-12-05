@@ -1,0 +1,6 @@
+<a href="#main-content" class="sr-only fixed left-3 top-3 z-[110] rounded-lg bg-indigo-500 px-4 py-2 text-sm text-white focus:not-sr-only">
+  Skip to content
+</a>
+<button x-cloak x-show="scrollY>600" x-transition @click="window.scrollTo({top:0,behavior:'smooth'})" class="fixed bottom-5 left-5 z-40 grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-[#141621]/90 text-slate-300 shadow-lg backdrop-blur hover:text-white" aria-label="Back to top">
+  <i data-lucide="arrow-up" class="h-4 w-4"></i>
+</button>

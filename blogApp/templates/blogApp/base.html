@@ -1,0 +1,160 @@
+{% load static %}
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06060A">
+  <meta name="description" content="DevBlog — a place for ideas worth sharing and conversations worth having.">
+  <title>{% block title %}DevBlog{% endblock %}</title>
+  <link rel="shortcut icon" href="{% static 'media/images/favicon.ico' %}" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: '#06060A',
+            surface: { DEFAULT: '#10121b', raised: '#171a25' },
+            accent: { DEFAULT: '#5B5BFF', blue: '#4F7CFF', soft: '#818cf8' },
+            category: {
+              tech: '#60a5fa', design: '#a78bfa', life: '#34d399',
+              career: '#fbbf24', opinion: '#fb7185', tutorials: '#22d3ee'
+            }
+          },
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          keyframes: {
+            'fade-up': {
+              '0%': { opacity: 0, transform: 'translateY(14px)' },
+              '100%': { opacity: 1, transform: 'translateY(0)' }
+            },
+            rise: {
+              '0%': { opacity: 0, transform: 'translateY(14px)' },
+              '100%': { opacity: 1, transform: 'translateY(0)' }
+            },
+            'fade-in': { '0%': { opacity: 0 }, '100%': { opacity: 1 } },
+            'slide-down': {
+              '0%': { opacity: 0, transform: 'translateY(-12px)' },
+              '100%': { opacity: 1, transform: 'translateY(0)' }
+            },
+            'scale-in': {
+              '0%': { opacity: 0, transform: 'scale(.96)' },
+              '100%': { opacity: 1, transform: 'scale(1)' }
+            },
+            shimmer: {
+              '0%': { backgroundPosition: '0% 50%' },
+              '100%': { backgroundPosition: '200% 50%' }
+            },
+            float: {
+              '0%,100%': { transform: 'translateY(0)' },
+              '50%': { transform: 'translateY(-8px)' }
+            },
+            'pulse-ring': {
+              '0%': { boxShadow: '0 0 0 0 rgba(129,140,248,.45)' },
+              '100%': { boxShadow: '0 0 0 8px rgba(129,140,248,0)' }
+            },
+            pulseRing: {
+              '0%': { boxShadow: '0 0 0 0 rgba(129,140,248,.5)' },
+              '100%': { boxShadow: '0 0 0 8px rgba(129,140,248,0)' }
+            },
+            flash: {
+              '0%': { backgroundColor: 'rgba(99,102,241,.2)' },
+              '100%': { backgroundColor: 'transparent' }
+            },
+            bounce: {
+              '0%,100%': { transform: 'translateY(0)' },
+              '50%': { transform: 'translateY(-4px)' }
+            },
+            shake: {
+              '0%,100%': { transform: 'translateX(0)' },
+              '25%,75%': { transform: 'translateX(-5px)' },
+              '50%': { transform: 'translateX(5px)' }
+            },
+            'count-up': {
+              '0%': { opacity: 0, transform: 'translateY(8px)' },
+              '100%': { opacity: 1, transform: 'translateY(0)' }
+            }
+          },
+          animation: {
+            'fade-up': 'fade-up .5s ease-out both',
+            rise: 'rise .4s ease-out both',
+            'fade-in': 'fade-in .3s ease-out both',
+            'slide-down': 'slide-down .35s ease-out both',
+            'scale-in': 'scale-in .2s ease-out both',
+            shimmer: 'shimmer 1.6s linear infinite',
+            float: 'float 6s ease-in-out infinite',
+            'pulse-ring': 'pulse-ring 1.8s infinite',
+            ring: 'pulseRing 1.8s infinite',
+            flash: 'flash 2s ease-out',
+            bounce: 'bounce 1.6s ease-in-out infinite',
+            shake: 'shake .35s ease-in-out',
+            'count-up': 'count-up .45s ease-out both'
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <script src="https://unpkg.com/lucide@0.460.0"></script>
+  <script defer src="{% static 'js/app.js' %}"></script>
+  <script defer src="https://unpkg.com/@alpinejs/collapse@3.14.0/dist/cdn.min.js"></script>
+  <script defer src="https://unpkg.com/@alpinejs/intersect@3.14.0/dist/cdn.min.js"></script>
+  <script defer src="https://unpkg.com/@alpinejs/focus@3.14.0/dist/cdn.min.js"></script>
+  <script defer src="https://unpkg.com/@alpinejs/persist@3.14.0/dist/cdn.min.js"></script>
+  <script defer src="https://unpkg.com/alpinejs@3.14.0/dist/cdn.min.js"></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body
+  hx-boost="true"
+  hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+  x-data="shell()"
+  @keydown.window="handleKeys($event)"
+  @htmx:after-settle.camel.window="syncActive()"
+  @htmx:pushed-into-history.camel.window="syncActive()"
+  data-authenticated="{% if request.user.is_authenticated %}true{% else %}false{% endif %}"
+  data-url-name="{{ request.resolver_match.url_name|default:'' }}"
+  data-unread-count="{{ unread_count|default:0 }}"
+  data-home-url="{% url 'home' %}"
+  data-categories-url="{% url 'categories' %}"
+  data-activity-url="{% url 'activity-page' %}"
+  data-inbox-url="{% url 'inbox' %}"
+  data-login-url="{% url 'login' %}"
+  class="min-h-screen"
+>
+  <div class="ambient"></div>
+  <div class="fixed left-0 right-0 top-0 z-[100] h-[2px] bg-gradient-to-r from-indigo-500 via-blue-400 to-cyan-300" :style="`width:${progress}%`"></div>
+  <div id="global-loading" class="fixed left-0 right-0 top-0 z-[101] h-[2px] origin-left scale-x-0 bg-gradient-to-r from-indigo-300 to-blue-300 transition-transform duration-300"></div>
+
+  {% include "blogApp/partials/scroll_helpers.html" %}
+  {% block navbar %}
+    {% include "blogApp/partials/navbar.html" %}
+  {% endblock %}
+  {% include "blogApp/partials/search_modal.html" %}
+
+  <main id="main-content" class="{% block main_class %}mx-auto min-h-[55vh] max-w-6xl px-5 pb-16 pt-8 animate-[fade-up_.45s_ease-out]{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block footer %}
+    {% include "blogApp/partials/footer.html" %}
+  {% endblock %}
+  {% include "blogApp/partials/toasts.html" %}
+  {% include "blogApp/partials/confirm_modal.html" %}
+
+  {% if messages %}
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        {% for message in messages %}
+          window.toast[['success', 'error', 'warning', 'info'].includes('{{ message.tags|default:"info"|escapejs }}') ? '{{ message.tags|default:"info"|escapejs }}' : 'info']('{{ message|escapejs }}');
+        {% endfor %}
+      });
+    </script>
+  {% endif %}
+
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

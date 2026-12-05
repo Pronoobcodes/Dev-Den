@@ -1,0 +1,55 @@
+{% extends "blogApp/base.html" %}
+{% load blog_extras %}
+{% block title %}Explore Topics — DevBlog{% endblock %}
+{% block content %}
+<div x-data="{previewOpen:{{ preview_open|yesno:'true,false' }},moveCard(event,step){const cards=[...this.$refs.grid.querySelectorAll('.category-card')];const index=cards.indexOf(event.target.closest('.category-card'));if(index>=0)cards[Math.max(0,Math.min(cards.length-1,index+step))].focus()},previewSwapped(event){if(event.detail.target.id==='category-preview-content'){this.previewOpen=true;this.$nextTick(()=>this.$refs.preview.scrollIntoView({behavior:'smooth',block:'center'}))}},closePreview(){this.previewOpen=false;this.$refs.previewContent.replaceChildren()}}" @htmx:after-swap.camel.window="previewSwapped($event)" @keydown.escape.window="if(previewOpen)closePreview()">
+<section class="relative py-12 text-center">
+  <span class="inline-flex items-center gap-2 rounded-full border border-indigo-300/15 bg-indigo-300/[.05] px-3 py-1.5 text-[10px] text-indigo-200">Explore Topics</span>
+  <h1 class="mt-5 text-4xl font-bold tracking-[-.06em] sm:text-6xl">Explore Topics You Love</h1>
+  <p class="mx-auto mt-4 max-w-lg text-sm leading-6 text-slate-400">Find your people and join conversations across the community.</p>
+  <div class="glass mx-auto mt-7 flex max-w-2xl items-center rounded-2xl px-4">
+    <i data-lucide="search" class="h-4 w-4 text-indigo-300"></i>
+    <input id="category-search" name="q" value="{{ q }}" placeholder="Search topics..." class="cat-filters h-14 flex-1 bg-transparent px-3 text-sm outline-none" hx-get="{% url 'categories' %}" hx-trigger="keyup changed delay:300ms, search" hx-include=".cat-filters" hx-target="#category-grid" hx-push-url="true" hx-swap="outerHTML transition:true">
+  </div>
+</section>
+{% if spotlight %}{% with vars=spotlight.color|category_vars %}
+<section class="gradient-border mb-8 overflow-hidden rounded-3xl p-[1px]">
+  <div class="glass rounded-[23px] p-5 sm:p-7" style="--accent:{{ vars.hex }};--accent-glow:{{ vars.glow }}">
+    <div class="grid gap-7 md:grid-cols-[1fr_.8fr] md:items-center">
+      <div>
+        <span class="inline-flex items-center gap-2 rounded-full border border-orange-300/15 bg-orange-300/[.06] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider text-orange-200">Spotlight · {{ spotlight.recent_count }} this week</span>
+        <div class="mt-5 flex items-start gap-4">
+          <div class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border {{ spotlight.color|category_classes:'pill' }}"><i data-lucide="{{ spotlight.icon|default:'hash' }}" class="h-7 w-7"></i></div>
+          <div><h2 class="text-2xl font-bold tracking-[-.05em]">{{ spotlight.name }}</h2><p class="mt-2 max-w-md text-xs leading-5 text-slate-400">{{ spotlight.description|default:'A community topic for sharing ideas and learning together.' }}</p></div>
+        </div>
+        <div class="mt-5 flex gap-5 text-[10px] text-slate-500"><span><b class="text-slate-200">{{ spotlight.post_count }}</b> posts</span><span><b class="text-slate-200">{{ spotlight.contributor_count }}</b> contributors</span><span><b class="text-slate-200">{{ spotlight.recent_count }}</b> this week</span></div>
+        <a href="{% url 'home' %}?category={{ spotlight.pk }}" hx-boost="false" class="btn-sheen mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-4 py-2.5 text-[10px] font-semibold">Browse posts <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i></a>
+      </div>
+      <div class="relative min-h-48">
+        {% for post in spotlight_posts %}
+        <a href="{% url 'post' post.pk %}" class="glass absolute right-0 w-[90%] rounded-2xl p-4 transition duration-500" style="top:{{ post.stack_top_px }}px;right:{{ post.stack_right_px }}px;z-index:{{ forloop.revcounter }}">
+          <div class="flex items-center gap-2 text-[9px] text-slate-500"><span class="h-1.5 w-1.5 rounded-full" style="background:{{ vars.hex }}"></span>{{ spotlight.name }} · {{ post.created|short_timesince }}</div>
+          <h3 class="mt-2 text-sm font-semibold text-slate-100">{{ post.title }}</h3>
+          <div class="mt-3 flex items-center gap-2 text-[9px] text-slate-500"><img class="h-5 w-5 rounded-full object-cover" src="{{ post.created_by.avatar_url }}" alt="{{ post.created_by.display_name }}"><span>{{ post.created_by.display_name }}</span><span class="ml-auto">↑ {{ post.vote_score }}</span></div>
+        </a>
+        {% empty %}<p class="text-xs text-slate-500">No posts in this category yet.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endwith %}{% endif %}
+<section id="category-preview" x-ref="preview" x-show="previewOpen" x-cloak class="mb-8 scroll-mt-24">
+  <div class="mb-2 flex justify-end"><button type="button" @click="closePreview()" class="btn-ghost rounded-lg px-3 py-1.5 text-[10px]" aria-label="Close category preview">Close <span aria-hidden="true">×</span></button></div>
+  <div id="category-preview-content" x-ref="previewContent">
+    {% if preview_open %}{% include "blogApp/partials/category_posts.html" %}{% endif %}
+  </div>
+</section>
+<div class="glass mb-4 flex items-center justify-between rounded-2xl p-3">
+  <select name="sort" class="cat-filters rounded-lg border border-white/[.07] bg-[#11131b] px-3 py-2 text-[10px]" hx-get="{% url 'categories' %}" hx-include=".cat-filters" hx-target="#category-grid" hx-push-url="true" hx-swap="outerHTML transition:true">
+    <option value="posts" {% if sort == 'posts' %}selected{% endif %}>Most posts</option><option value="active" {% if sort == 'active' %}selected{% endif %}>Most active</option><option value="alpha" {% if sort == 'alpha' %}selected{% endif %}>Alphabetical</option><option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest</option>
+  </select>
+  <label class="flex items-center gap-2 text-[10px] text-slate-400"><span>View</span><select name="view" class="cat-filters rounded-lg border border-white/[.07] bg-[#11131b] px-3 py-2" hx-get="{% url 'categories' %}" hx-include=".cat-filters" hx-target="#category-grid" hx-push-url="true" hx-swap="outerHTML transition:true"><option value="grid" {% if view == 'grid' %}selected{% endif %}>Grid</option><option value="list" {% if view == 'list' %}selected{% endif %}>List</option></select></label>
+</div>
+<div x-ref="grid" @keydown.arrow-right.prevent="moveCard($event,1)" @keydown.arrow-down.prevent="moveCard($event,1)" @keydown.arrow-left.prevent="moveCard($event,-1)" @keydown.arrow-up.prevent="moveCard($event,-1)">{% include "blogApp/partials/category_grid.html" %}</div>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% if q|length < 2 %}
+  <p class="py-6 text-center text-xs text-slate-500">Enter at least two characters to find people.</p>
+{% else %}
+  {% for person in people %}
+    <a href="{% url 'private-messages' person.username %}" class="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-white/[.04]">
+      <img src="{{ person.avatar_url }}" alt="" class="h-9 w-9 rounded-full object-cover">
+      <span class="min-w-0 flex-1">
+        <span class="block truncate text-xs font-medium text-slate-200">{{ person.display_name }}</span>
+        <span class="mt-1 block truncate text-[10px] text-slate-500">@{{ person.username }}</span>
+      </span>
+      <i data-lucide="arrow-up-right" class="h-4 w-4 text-slate-600"></i>
+    </a>
+  {% empty %}
+    <p class="py-6 text-center text-xs text-slate-500">No matching people found.</p>
+  {% endfor %}
+{% endif %}

@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#06060a"><meta name="description" content="A thoughtful guide to building software that lasts, with an active community discussion."><title>The quiet art of building software that lasts — DevBlog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script><script>tailwind.config={theme:{extend:{colors:{ink:'#06060A',panel:'#10121b',muted:'#9296a8'},fontFamily:{sans:['Inter','sans-serif']},keyframes:{rise:{'0%':{opacity:0,transform:'translateY(18px)'},'100%':{opacity:1,transform:'translateY(0)'}},shimmer:{'0%':{backgroundPosition:'0% 50%'},'100%':{backgroundPosition:'200% 50%'}},float:{'0%,100%':{transform:'translateY(0)'},'50%':{transform:'translateY(-16px)'}},flash:{'0%':{backgroundColor:'rgba(99,102,241,.22)'},'100%':{backgroundColor:'transparent'}}},animation:{rise:'rise .65s cubic-bezier(.2,.8,.2,1) both',shimmer:'shimmer 6s linear infinite',float:'float 8s ease-in-out infinite',flash:'flash 1.2s ease-out'}}}}</script>
+<script defer src="https://unpkg.com/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script><script defer src="https://unpkg.com/@alpinejs/intersect@3.x.x/dist/cdn.min.js"></script><script defer src="https://unpkg.com/@alpinejs/focus@3.x.x/dist/cdn.min.js"></script><script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script><script src="https://unpkg.com/htmx.org@2.0.4"></script><script src="https://unpkg.com/lucide@latest"></script>
+<style>
+@view-transition{navigation:auto}*{box-sizing:border-box}body{background:#08090e;color:#f4f4fa;font-family:Inter,sans-serif;color-scheme:dark}body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.15;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.2'/%3E%3C/svg%3E")}.glass{background:linear-gradient(135deg,rgba(255,255,255,.055),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.085);box-shadow:inset 0 1px rgba(255,255,255,.04),0 18px 60px rgba(0,0,0,.2);backdrop-filter:blur(18px)}.gradient-text{background:linear-gradient(100deg,#fff 10%,#c0baff 42%,#8db4ff 72%,#fff 90%);background-size:200% auto;color:transparent;-webkit-background-clip:text;background-clip:text;animation:shimmer 8s linear infinite}.mesh{background-image:radial-gradient(rgba(255,255,255,.17) .7px,transparent .7px);background-size:22px 22px;mask-image:radial-gradient(ellipse at center,black 0%,transparent 72%)}.btn-sheen{position:relative;overflow:hidden}.btn-sheen:after{content:"";position:absolute;inset:-30% auto -30% -45%;width:28%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.23),transparent);transform:skewX(-18deg);transition:transform .65s}.btn-sheen:hover:after{transform:translateX(520%) skewX(-18deg)}.post-title{view-transition-name:post-title}.cover-image{view-transition-name:post-cover}.reading-progress{background:linear-gradient(90deg,#5b5bff,#4f7cff,#60d7ff);box-shadow:0 0 14px rgba(91,91,255,.5)}.prose{color:#b6b9c8;font-size:15px;line-height:1.9}.prose h2{color:#f3f4fa;font-size:24px;letter-spacing:-.04em;font-weight:700;margin:2.6rem 0 1rem;line-height:1.25}.prose h3{color:#f3f4fa;font-size:18px;font-weight:650;letter-spacing:-.025em;margin:2rem 0 .75rem}.prose p{margin:1rem 0}.prose a{color:#a5a3ff;text-decoration:underline;text-underline-offset:3px}.prose blockquote{border-left:2px solid #706cff;margin:1.7rem 0;padding:.3rem 0 .3rem 1.2rem;color:#d2d0ff}.prose code{font-size:.87em;color:#c7c5ff;background:rgba(111,108,255,.12);padding:.2rem .38rem;border-radius:.35rem}.prose pre{overflow:auto;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:#0b0d14;padding:1rem 1.15rem;color:#c8d2ec;font-size:12px;line-height:1.8}.comment{transition:background .2s,border-color .2s}.comment:hover{background:rgba(255,255,255,.025)}.threadline{border-left:1px solid rgba(255,255,255,.08)}.htmx-indicator{display:none}.htmx-request .htmx-indicator,.htmx-request.htmx-indicator{display:inline-flex}.skeleton{background:linear-gradient(90deg,rgba(255,255,255,.035),rgba(255,255,255,.09),rgba(255,255,255,.035));background-size:200% 100%;animation:shimmer 1.5s linear infinite}[x-cloak]{display:none!important}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+</style>
+</head>
+  <body x-data="postPage()" @scroll.window="updateScroll()" @keydown.window="if(($event.metaKey||$event.ctrlKey)&&$event.key.toLowerCase()==='k'){ $event.preventDefault();palette=true }" hx-boost="true" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+    <!-- DJANGO: hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' on body -->
+    <div class="reading-progress fixed left-0 top-0 z-[90] h-[2px]" :style="`width:${progress}%`">
+    </div>
+    <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      <div class="absolute -left-40 top-40 h-96 w-96 animate-float rounded-full bg-indigo-600/10 blur-[130px]">
+      </div>
+      <div class="absolute -right-40 top-[36rem] h-96 w-96 animate-float rounded-full bg-blue-500/10 blur-[140px]" style="animation-delay:-4s">
+      </div>
+    </div>
+    <!-- NAVBAR -->
+    <!-- DJANGO: {% if request.user.is_authenticated %} ... {% else %} ... {% endif %} -->
+    <header class="sticky top-3 z-50 mx-auto w-[calc(100%-1.5rem)] max-w-6xl animate-[rise_.6s_ease_both]" x-data="{mobile:false,userMenu:false}">
+      <nav class="glass relative flex items-center justify-between rounded-2xl px-4 py-3 md:px-5" aria-label="Main navigation"><a href="/" class="flex items-center gap-2.5" aria-label="DevBlog home"><span class="grid h-8 w-8 place-items-center rounded-[10px] bg-gradient-to-br from-indigo-400 via-indigo-600 to-blue-500"><i data-lucide="boxes" class="h-[17px] w-[17px]"></i></span><span class="text-base font-bold tracking-[-.04em]">Dev<span class="text-indigo-300">Blog</span></span></a><div class="hidden items-center gap-1 rounded-xl bg-white/[.025] p-1 lg:flex"><a href="/" class="rounded-lg px-3 py-2 text-xs text-slate-400 hover:text-white">Home</a><a href="/categories/" class="rounded-lg px-3 py-2 text-xs text-slate-400 hover:text-white">Categories</a><a href="/activity/" class="rounded-lg px-3 py-2 text-xs text-slate-400 hover:text-white">Activity</a><a href="/inbox/" class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-400 hover:text-white">Messages <span class="rounded-full bg-indigo-500/20 px-1.5 py-0.5 text-[10px] text-indigo-200">3</span></a></div>
+        <div class="hidden items-center gap-2 sm:flex"><button @click="palette=true" class="flex h-9 items-center gap-2 rounded-xl border border-white/[.08] px-3 text-xs text-slate-400 hover:text-white" aria-label="Search"><i data-lucide="search" class="h-3.5 w-3.5"></i><span>Search</span><kbd class="ml-2 rounded border border-white/10 px-1.5 py-0.5 text-[10px]">⌘ K</kbd></button><a href="/posts/create/" class="btn-sheen flex h-9 items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-3.5 text-xs font-semibold shadow-lg shadow-indigo-600/20"><i data-lucide="plus" class="h-4 w-4"></i>Create Post</a><div class="relative ml-1" @click.outside="userMenu=false"><button @click="userMenu=!userMenu" aria-label="Open user menu" class="rounded-full ring-2 ring-transparent hover:ring-indigo-400/50"><img class="h-9 w-9 rounded-full object-cover" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=96&q=80" alt="Your avatar"></button><div x-cloak x-show="userMenu" x-transition class="glass absolute right-0 top-12 w-44 rounded-xl p-1.5"><a href="/profile/" class="block rounded-lg px-3 py-2 text-xs text-slate-300 hover:bg-white/5">Profile</a><a href="/inbox/" class="block rounded-lg px-3 py-2 text-xs text-slate-300 hover:bg-white/5">Inbox</a><a href="/logout/" class="block rounded-lg px-3 py-2 text-xs text-rose-300 hover:bg-white/5">Logout</a></div>
+          </div>
+        </div><button class="grid h-9 w-9 place-items-center rounded-xl border border-white/10 sm:hidden" @click="mobile=!mobile" aria-label="Toggle navigation"><i data-lucide="menu" class="h-4 w-4"></i></button><div x-cloak x-show="mobile" x-transition class="glass absolute left-0 right-0 top-[calc(100%+8px)] rounded-2xl p-2 sm:hidden"><a href="/" class="block rounded-xl px-4 py-3 text-sm">Home</a><a href="/categories/" class="block rounded-xl px-4 py-3 text-sm text-slate-300">Categories</a><a href="/activity/" class="block rounded-xl px-4 py-3 text-sm text-slate-300">Activity</a><a href="/inbox/" class="block rounded-xl px-4 py-3 text-sm text-slate-300">Messages · 3</a></div>
+      </nav>
+    </header>
+    <main class="mx-auto max-w-6xl px-5">
+      <!-- HEADER -->
+      <section class="relative mx-auto max-w-4xl overflow-hidden pb-8 pt-10 sm:pt-14">
+        <div class="absolute -right-12 top-8 -z-10 h-64 w-64 animate-float rounded-full bg-indigo-500/15 blur-[90px]">
+        </div>
+        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500"><a href="/" class="hover:text-white">Home</a><i data-lucide="chevron-right" class="h-3 w-3"></i><a href="/categories/tech/" class="hover:text-white">Tech</a><i data-lucide="chevron-right" class="h-3 w-3"></i><span class="max-w-[220px] truncate text-slate-400">The quiet art of building software that lasts</span><!-- DJANGO: {% url 'home' %} | {% url 'categories' %} | {{ post.title }} -->
+        </nav><a href="/" class="group mt-6 inline-flex items-center gap-2 text-xs font-medium text-slate-400 transition hover:text-white"><i data-lucide="arrow-left" class="h-4 w-4 transition group-hover:-translate-x-1"></i>Back to feed</a>
+<div class="mt-8 flex flex-wrap gap-2"><a href="/categories/tech/" class="rounded-md bg-blue-400/10 px-2.5 py-1.5 text-[10px] font-semibold text-blue-300">Tech</a><a href="/categories/engineering/" class="rounded-md bg-white/[.045] px-2.5 py-1.5 text-[10px] text-slate-400">Engineering</a></div>
+        <!-- DJANGO: {{ post.category.name }} | {% url 'categories' %} -->
+        <h1 class="post-title mt-5 max-w-4xl text-[clamp(2.3rem,6vw,4.4rem)] font-bold leading-[1.08] tracking-[-.06em] text-slate-50 animate-[rise_.7s_.08s_ease_both]">The quiet art of building <span class="gradient-text">software that lasts</span></h1>
+        <!-- DJANGO: {{ post.title }} -->
+        <p class="mt-4 max-w-2xl text-sm leading-6 text-slate-400 sm:text-base sm:leading-7">We celebrate shipping fast, but the best systems are often the ones that know how to stay still. A few principles I keep coming back to when the codebase gets noisy.</p>
+        <!-- DJANGO: {{ post.description }} -->
+        <div class="mt-7 flex flex-wrap items-center justify-between gap-4 border-y border-white/[.07] py-4">
+          <div class="flex flex-wrap items-center gap-3"><a href="/profile/julesm/" class="relative"><img class="h-10 w-10 rounded-full object-cover ring-2 ring-emerald-400/70 ring-offset-2 ring-offset-[#08090e]" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=96&q=80" alt="Jules Morgan"></a><div><a href="/profile/julesm/" class="text-xs font-semibold text-slate-200 hover:text-white">Jules Morgan</a><div class="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500"><span>Posted 3 days ago</span><span>·</span><span class="text-indigo-300">Edited</span><span>·</span><span>8 min read</span></div>
+            </div>
+            <div class="ml-1 hidden items-center gap-1.5 text-[10px] text-slate-500 sm:flex"><i data-lucide="eye" class="h-3.5 w-3.5"></i>1,842 views <span class="mx-1 text-slate-700">·</span><i data-lucide="message-circle" class="h-3.5 w-3.5"></i>24 comments</div>
+          </div>
+          <!-- DJANGO: {% url 'profile' post.author.pk %} | {{ post.created_at|timesince }} | {{ post.updated_at }} | {{ post.read_time }} | {{ post.views }} -->
+          <!-- DJANGO: {% if request.user == post.author %} -->
+          <div class="flex items-center gap-2"><a href="/posts/1/update/" class="flex h-8 items-center gap-1.5 rounded-lg border border-white/[.09] px-3 text-[11px] text-slate-300 hover:bg-white/[.06]"><i data-lucide="pencil" class="h-3.5 w-3.5"></i>Edit</a><button @click="deleteModal=true" class="flex h-8 items-center gap-1.5 rounded-lg border border-rose-400/20 px-3 text-[11px] text-rose-300 hover:bg-rose-400/10"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i>Delete</button></div>
+          <!-- DJANGO: {% url 'update-post' post.pk %} | {% url 'delete-post' post.pk %} -->
+          <!-- DJANGO: {% endif %} -->
+        </div>
+      </section>
+      <!-- ARTICLE + ACTION RAIL + TOC -->
+      <section class="mx-auto grid max-w-6xl grid-cols-1 gap-8 lg:grid-cols-[52px_minmax(0,1fr)_220px] lg:gap-8">
+        <!-- ACTION RAIL -->
+        <aside class="hidden lg:block">
+          <div class="glass sticky top-28 flex flex-col items-center gap-1 rounded-2xl p-2" aria-label="Post actions">
+            <!-- PARTIAL: partials/vote_buttons.html -->
+            <div class="vote-box flex flex-col items-center gap-1" x-data="{score:248,vote:0}"><button class="grid h-9 w-9 place-items-center rounded-xl text-slate-500 transition hover:bg-indigo-400/10 hover:text-indigo-300 active:scale-90" :class="vote===1?'!text-indigo-300':''" aria-label="Upvote post" hx-post="/posts/1/upvote/" hx-target="closest .vote-box" hx-swap="outerHTML" @click="score+=vote===-1?2:1;vote=vote===1?0:1;if(!vote)score-=1;$dispatch('toast',{text:'Post upvoted'})"><i data-lucide="arrow-up" class="h-[18px] w-[18px]"></i></button><span class="text-xs font-bold tabular-nums" x-text="score">248</span><button class="grid h-9 w-9 place-items-center rounded-xl text-slate-500 transition hover:bg-rose-400/10 hover:text-rose-300 active:scale-90" :class="vote===-1?'!text-rose-300':''" aria-label="Downvote post" hx-post="/posts/1/downvote/" hx-target="closest .vote-box" hx-swap="outerHTML" @click="score-=vote===1?2:1;vote=vote===-1?0:-1"><i data-lucide="arrow-down" class="h-[18px] w-[18px]"></i></button></div>
+            <!-- DJANGO: {% url 'upvote-post' post.pk %} | {% url 'downvote-post' post.pk %} -->
+            <!-- DJANGO: {% csrf_token %} for each HTMX POST --><span class="my-1 h-px w-6 bg-white/10"></span><button @click="document.querySelector('#comments').scrollIntoView({behavior:'smooth'})" class="grid h-9 w-9 place-items-center rounded-xl text-slate-500 hover:bg-white/[.06] hover:text-white" aria-label="Jump to comments"><i data-lucide="message-circle" class="h-4 w-4"></i></button><button @click="bookmarked=!bookmarked;$dispatch('toast',{text:bookmarked?'Bookmarked':'Bookmark removed'})" class="grid h-9 w-9 place-items-center rounded-xl text-slate-500 hover:bg-white/[.06] hover:text-indigo-300" :class="bookmarked?'!text-indigo-300':''" aria-label="Bookmark post"><i data-lucide="bookmark" class="h-4 w-4"></i></button><button @click="sharePost()" class="grid h-9 w-9 place-items-center rounded-xl text-slate-500 hover:bg-white/[.06] hover:text-white" aria-label="Share post"><i data-lucide="share-2" class="h-4 w-4"></i></button></div>
+        </aside>
+        <!-- ARTICLE -->
+        <article class="min-w-0 animate-[rise_.65s_.16s_ease_both]">
+          <figure class="cover-image group relative overflow-hidden rounded-2xl border border-white/[.09] bg-indigo-950/30 shadow-[0_22px_70px_rgba(55,50,170,.16)]"><img src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1600&q=85" alt="Close-up of a circuit board representing thoughtful software engineering" class="h-[230px] w-full object-cover opacity-90 sm:h-[360px]" @scroll.window="$el.style.transform=`translateY(${Math.min(window.scrollY*.035,18)}px)`"><div class="absolute inset-0 bg-gradient-to-t from-[#08090e]/45 to-transparent">
+            </div>
+          </figure>
+          <!-- DJANGO: {% if post.cover_image %} {{ post.cover_image.url }} {% endif %} -->
+          <div class="prose mx-auto max-w-[720px] px-1 pb-8 pt-7 sm:pt-10" x-data="{shown:false}" x-intersect.once="shown=true" :class="shown?'animate-[rise_.65s_ease_both]':''">
+            <p class="!mt-0 text-lg leading-[1.8] text-slate-300">Good software has a particular kind of quiet. It doesn&apos;t call attention to itself; it gives people room to do meaningful work. And while we can&apos;t predict every future requirement, we can build in ways that make change less frightening.</p>
+            <p>After years of working on products at different scales, I&apos;ve noticed that the codebases people trust most aren&apos;t necessarily the newest or most clever. They&apos;re the ones whose shape makes sense to the next person who opens them. That quality comes from small, deliberate choices repeated over time.</p>
+            <h2 id="clarity">Clarity is a feature</h2>
+            <p>We often talk about maintainability as if it were a cleanup task. In practice, clarity is an everyday product feature. It lets a teammate make a change with confidence, helps a bug reveal its source, and makes a system easier to adapt when the world inevitably shifts.</p>
+            <blockquote>“The best code is not the code that makes you feel clever today. It&apos;s the code that makes the next change feel obvious tomorrow.”</blockquote>
+            <p>That doesn&apos;t mean avoiding abstraction. It means asking whether the abstraction earns its place. A useful abstraction removes repeated decisions; an unhelpful one hides the decisions that matter.</p>
+            <h2 id="principles">A few principles I return to</h2>
+            <h3 id="make-safe-easy">Make the safe path the easy path</h3>
+            <p>Good defaults are a kindness to future contributors. Prefer APIs that are hard to misuse, validation that happens at boundaries, and names that tell the truth about what a function does.</p>
+            <ul>
+              <li>Keep modules small enough to hold in your head.</li>
+              <li>Make invalid states difficult to represent.</li>
+              <li>Write tests around behavior people depend on.</li>
+            </ul>
+            <h3 id="optimize-reading">Optimize for reading, not showing off</h3>
+            <p>Code is read many more times than it is written. Choose the straightforward expression when it communicates intent. Reserve cleverness for places where it meaningfully reduces complexity.</p>
+            <div class="my-7 overflow-hidden rounded-2xl border border-white/[.08]"><img src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=80" alt="A calm, organized developer workspace with a laptop" class="max-h-[340px] w-full object-cover"><p class="border-t border-white/[.06] bg-white/[.02] px-4 py-2.5 text-center text-[11px] text-slate-500">Create an environment where the next change can be made with confidence.</p>
+            </div>
+            <!-- DJANGO: {{ post.body }} | article image and caption fields -->
+            <h2 id="example">A tiny example</h2>
+            <p>Consider a boundary that parses incoming data. A small named function communicates the important contract and gives us a natural place to test it:</p>
+            <div class="not-prose my-5 overflow-hidden rounded-2xl border border-white/[.09] bg-[#0b0d14]">
+              <div class="flex items-center justify-between border-b border-white/[.07] px-4 py-2.5"><span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">TypeScript</span><button @click="copyCode()" class="flex items-center gap-1.5 text-[10px] text-slate-500 hover:text-white"><i data-lucide="copy" class="h-3 w-3"></i><span x-text="copied?'Copied':'Copy code'">Copy code</span></button></div>
+              <pre class="!m-0 !rounded-none !border-0"><code>type Profile = { name: string; handle: string }
+
+function parseProfile(input: unknown): Profile {
+  if (!isProfile(input)) {
+    throw new Error('Invalid profile payload')
+  }
+
+  return input
+}</code></pre>
+            </div>
+            <p>The function is unremarkable by design. It states what crosses the boundary and makes the unexpected case explicit. That is the kind of small clarity that compounds.</p>
+            <h2 id="keep-learning">Build for change, stay curious</h2>
+            <p>Durability isn&apos;t rigidity. A lasting system has seams where change is likely, and enough simplicity everywhere else to keep those seams understandable. We can&apos;t know every future need, but we can keep the cost of learning low.</p>
+            <ol>
+              <li>Start with the smallest design that solves the real problem.</li>
+              <li>Notice where change repeatedly causes friction.</li>
+              <li>Improve the seam that is asking for attention.</li>
+            </ol>
+            <p>What helps your team keep software calm as it grows? I&apos;d love to hear what you&apos;ve learned in the discussion below.</p>
+          </div>
+          <div class="mx-auto max-w-[720px] border-t border-white/[.07] py-5">
+            <div class="flex flex-wrap gap-2"><a href="/categories/tech/" class="rounded-lg border border-white/[.08] bg-white/[.025] px-3 py-1.5 text-[10px] text-slate-400 hover:text-white">#software</a><a href="/categories/engineering/" class="rounded-lg border border-white/[.08] bg-white/[.025] px-3 py-1.5 text-[10px] text-slate-400 hover:text-white">#engineering</a><a href="/categories/leadership/" class="rounded-lg border border-white/[.08] bg-white/[.025] px-3 py-1.5 text-[10px] text-slate-400 hover:text-white">#craft</a></div>
+            <!-- DJANGO: {% for tag in post.tags.all %} {{ tag.name }} {% endfor %} -->
+          </div>
+          <!-- Author card -->
+          <div class="glass mx-auto flex max-w-[720px] flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center"><img class="h-14 w-14 rounded-full object-cover" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80" alt="Jules Morgan"><div class="min-w-0 flex-1"><a href="/profile/julesm/" class="text-sm font-semibold text-white">Jules Morgan</a><p class="mt-1 max-w-lg text-xs leading-5 text-slate-400">Engineer, occasional writer, and believer in software that makes room for people.</p>
+              <div class="mt-2 flex gap-3 text-[10px] text-slate-500"><span><strong class="text-slate-300">7.2k</strong> karma</span><span><strong class="text-slate-300">38</strong> posts</span></div>
+            </div>
+            <div class="flex gap-2"><a href="/profile/julesm/" class="rounded-xl border border-white/[.1] px-3 py-2 text-[10px] font-medium text-slate-300 hover:bg-white/[.05]">View profile</a><a href="/messages/julesm/" class="rounded-xl bg-white/[.07] px-3 py-2 text-[10px] font-medium text-white hover:bg-white/[.11]">Message</a></div>
+          </div>
+          <!-- DJANGO: {% url 'profile' post.author.pk %} -->
+        </article>
+        <!-- TOC -->
+        <aside class="hidden lg:block">
+          <div class="sticky top-28 space-y-4 animate-[rise_.65s_.25s_ease_both]">
+            <div class="glass rounded-2xl p-4">
+              <h3 class="text-xs font-semibold text-slate-200">On this page</h3>
+              <nav class="mt-3 space-y-1 border-l border-white/[.08] pl-3 text-[11px]"><a href="#clarity" @click="activeHeading='clarity'" :class="activeHeading==='clarity'?'border-l-2 border-indigo-400 -ml-[13px] pl-[11px] text-indigo-300':''" class="block py-1.5 text-slate-500 hover:text-slate-200">Clarity is a feature</a><a href="#principles" @click="activeHeading='principles'" :class="activeHeading==='principles'?'border-l-2 border-indigo-400 -ml-[13px] pl-[11px] text-indigo-300':''" class="block py-1.5 text-slate-500 hover:text-slate-200">A few principles</a><a href="#make-safe-easy" @click="activeHeading='make-safe-easy'" class="block py-1.5 pl-2 text-slate-600 hover:text-slate-300">Make the safe path easy</a><a href="#optimize-reading" @click="activeHeading='optimize-reading'" class="block py-1.5 pl-2 text-slate-600 hover:text-slate-300">Optimize for reading</a><a href="#example" @click="activeHeading='example'" :class="activeHeading==='example'?'border-l-2 border-indigo-400 -ml-[13px] pl-[11px] text-indigo-300':''" class="block py-1.5 text-slate-500 hover:text-slate-200">A tiny example</a><a href="#keep-learning" @click="activeHeading='keep-learning'" :class="activeHeading==='keep-learning'?'border-l-2 border-indigo-400 -ml-[13px] pl-[11px] text-indigo-300':''" class="block py-1.5 text-slate-500 hover:text-slate-200">Build for change</a></nav>
+            </div>
+            <div class="glass rounded-2xl p-4">
+              <h3 class="text-xs font-semibold text-slate-200">Post insights</h3>
+              <div class="mt-4 grid grid-cols-3 gap-2 text-center">
+                <div>
+                  <p class="text-lg font-bold text-white" x-intersect.once="statsSeen=true" x-text="statsSeen?'248':'0'">248</p>
+                  <p class="mt-1 text-[9px] text-slate-500">Votes</p>
+                </div>
+                <div>
+                  <p class="text-lg font-bold text-white" x-text="statsSeen?'24':'0'">24</p>
+                  <p class="mt-1 text-[9px] text-slate-500">Comments</p>
+                </div>
+                <div>
+                  <p class="text-lg font-bold text-white" x-text="statsSeen?'1.8k':'0'">1.8k</p>
+                  <p class="mt-1 text-[9px] text-slate-500">Views</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </section>
+      <!-- MOBILE ACTION BAR -->
+      <div class="fixed inset-x-3 bottom-3 z-40 lg:hidden">
+        <div class="glass mx-auto flex max-w-md items-center justify-around rounded-2xl px-2 py-2 shadow-2xl">
+          <div class="vote-box flex items-center gap-2" x-data="{score:248,vote:0}"><button aria-label="Upvote post" class="grid h-9 w-9 place-items-center rounded-xl text-slate-400 hover:text-indigo-300" hx-post="/posts/1/upvote/" hx-target="closest .vote-box" hx-swap="outerHTML" @click="score++;vote=1;$dispatch('toast',{text:'Post upvoted'})"><i data-lucide="arrow-up" class="h-4 w-4"></i></button><span class="text-xs font-bold" x-text="score">248</span><button aria-label="Downvote post" class="grid h-9 w-9 place-items-center rounded-xl text-slate-400 hover:text-rose-300" hx-post="/posts/1/downvote/" hx-target="closest .vote-box" hx-swap="outerHTML"><i data-lucide="arrow-down" class="h-4 w-4"></i></button></div><span class="h-6 w-px bg-white/10"></span><button @click="document.querySelector('#comments').scrollIntoView({behavior:'smooth'})" class="flex items-center gap-1.5 text-xs text-slate-300"><i data-lucide="message-circle" class="h-4 w-4"></i>24</button><button @click="bookmarked=!bookmarked;$dispatch('toast',{text:'Bookmarked'})" class="grid h-9 w-9 place-items-center text-slate-400" aria-label="Bookmark"><i data-lucide="bookmark" class="h-4 w-4"></i></button><button @click="sharePost()" class="grid h-9 w-9 place-items-center text-slate-400" aria-label="Share"><i data-lucide="share-2" class="h-4 w-4"></i></button></div>
+      </div>
+      <!-- COMMENTS -->
+      <section id="comments" class="mx-auto max-w-4xl scroll-mt-24 pb-16 pt-16">
+        <div class="flex flex-wrap items-end justify-between gap-3 border-b border-white/[.07] pb-4">
+          <div><span class="text-[10px] font-semibold uppercase tracking-[.18em] text-indigo-300">Community conversation</span><h2 class="mt-2 text-2xl font-bold tracking-[-.045em] text-white">Discussion <span class="text-slate-500">(24)</span></h2>
+          </div><label class="sr-only" for="comment-sort">Sort comments</label><select id="comment-sort" name="sort" hx-get="/posts/1/" hx-target="#comment-list" hx-select="#comment-list > *" hx-swap="innerHTML transition:true" class="rounded-xl border border-white/[.09] bg-[#11131b] px-3 py-2 text-xs text-slate-300 outline-none"><option>Top comments</option>
+          <option>Newest</option>
+          <option>Oldest</option></select></div>
+        <!-- PARTIAL: partials/comment_form.html -->
+        <!-- DJANGO: {% if request.user.is_authenticated %} -->
+        <form class="glass mt-5 rounded-2xl p-4 sm:p-5" action="/posts/1/messages/" method="post" hx-post="/posts/1/messages/" hx-target="#comment-list" hx-swap="afterbegin" hx-indicator="#comment-spinner" hx-on::after-request="if(event.detail.successful){this.reset();this.querySelector('textarea').style.height='auto'}" x-data="{body:'',resize(e){e.target.style.height='auto';e.target.style.height=e.target.scrollHeight+'px'}}">
+          <!-- DJANGO: {% csrf_token %} -->
+          <div class="flex gap-3"><img class="h-9 w-9 rounded-full object-cover" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&q=80" alt="Your avatar"><div class="min-w-0 flex-1"><label for="comment-body" class="sr-only">Write a comment</label><textarea id="comment-body" name="body" rows="2" maxlength="2000" x-model="body" @input="resize($event)" placeholder="Share a thoughtful response..." class="min-h-[62px] w-full resize-none rounded-xl border border-white/[.07] bg-black/20 px-3.5 py-3 text-xs leading-5 text-slate-200 outline-none placeholder:text-slate-600 focus:border-indigo-400/40 focus:shadow-[0_0_25px_rgba(99,102,241,.08)]"></textarea><div class="mt-3 flex items-center justify-between"><span class="text-[10px] text-slate-600"><span x-text="body.length">0</span> / 2,000</span><button type="submit" class="btn-sheen flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-4 py-2.5 text-[11px] font-semibold text-white transition active:scale-[.97]"><span>Post comment</span><span id="comment-spinner" class="htmx-indicator"><i data-lucide="loader-circle" class="h-3.5 w-3.5 animate-spin"></i></span><i data-lucide="arrow-up" class="h-3.5 w-3.5"></i></button></div>
+              <p class="mt-2 hidden text-[10px] text-rose-300" id="comment-error" role="alert">Please add a comment before posting.</p>
+            </div>
+          </div>
+        </form>
+        <!-- DJANGO: {% else %} -->
+        <div class="glass relative mt-5 overflow-hidden rounded-2xl p-5">
+          <div class="pointer-events-none absolute inset-0 backdrop-blur-[2px]">
+          </div>
+          <div class="relative flex flex-col items-center text-center"><span class="grid h-10 w-10 place-items-center rounded-xl bg-indigo-400/10 text-indigo-300"><i data-lucide="message-square-lock" class="h-5 w-5"></i></span><h3 class="mt-3 text-sm font-semibold">Log in to join the discussion</h3>
+            <p class="mt-1 text-xs text-slate-500">A good conversation starts with you.</p>
+            <div class="mt-4 flex gap-2"><a href="/login/" class="rounded-xl border border-white/10 px-4 py-2 text-[11px] text-slate-300">Log in</a><a href="/register/" class="rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-4 py-2 text-[11px] font-semibold">Register</a></div>
+          </div>
+        </div>
+        <!-- DJANGO: {% endif %} -->
+        <div id="comment-list" class="mt-6 space-y-5">
+          <!-- DJANGO: {% for message in post_messages %} ... {% endfor %} -->
+          <!-- PARTIAL: partials/comment.html -->
+          <div class="comment animate-[rise_.5s_ease_both] rounded-2xl p-3 sm:p-4" x-data="{menu:false,editing:false,confirm:false,liked:false,reply(){document.querySelector('#comment-body').value='@mira.design ';document.querySelector('#comment-body').dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#comment-body').focus();document.querySelector('#comment-body').scrollIntoView({behavior:'smooth',block:'center'})}">
+            <div class="flex gap-3"><img class="h-8 w-8 shrink-0 rounded-full object-cover" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&q=80" alt="Mira Chen"><div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between">
+                  <div class="flex flex-wrap items-center gap-2"><a href="/profile/mira.design/" class="text-xs font-semibold text-slate-200 hover:text-white">mira.design</a><span class="text-[10px] text-slate-600">2 days ago</span><span class="rounded bg-white/[.06] px-1.5 py-0.5 text-[9px] text-slate-500">Edited</span></div>
+                  <div class="relative" @click.outside="menu=false"><button @click="menu=!menu" aria-label="Comment options" class="grid h-7 w-7 place-items-center rounded-lg text-slate-500 hover:bg-white/[.06]"><i data-lucide="ellipsis" class="h-4 w-4"></i></button><div x-cloak x-show="menu" x-transition class="glass absolute right-0 top-8 z-20 w-32 rounded-xl p-1">
+                      <!-- DJANGO: {% if request.user == message.user %} --><button @click="editing=true;menu=false" class="block w-full rounded-lg px-3 py-2 text-left text-[10px] text-slate-300 hover:bg-white/5">Edit comment</button><button @click="confirm=true;menu=false" class="block w-full rounded-lg px-3 py-2 text-left text-[10px] text-rose-300 hover:bg-white/5">Delete comment</button><!-- DJANGO: {% endif %} -->
+                    </div>
+                  </div>
+                </div>
+                <div x-show="!editing" class="mt-2 text-xs leading-6 text-slate-400">This really resonates. We started treating readability as part of our definition of done, and the difference in onboarding has been remarkable. Small, deliberate improvements have a way of compounding.</div>
+                <form x-cloak x-show="editing" x-transition class="mt-2" hx-post="/messages/1/update/" hx-target="closest .comment" hx-swap="outerHTML">
+                  <!-- DJANGO: {% csrf_token %} --><textarea name="body" class="w-full rounded-xl border border-white/10 bg-black/20 p-3 text-xs text-slate-200 outline-none focus:border-indigo-400/40">This really resonates. We started treating readability as part of our definition of done, and the difference in onboarding has been remarkable. Small, deliberate improvements have a way of compounding.</textarea><div class="mt-2 flex gap-2"><button class="rounded-lg bg-indigo-500 px-3 py-1.5 text-[10px] font-semibold">Save</button><button type="button" @click="editing=false" class="rounded-lg border border-white/10 px-3 py-1.5 text-[10px] text-slate-400">Cancel</button></div>
+                </form>
+                <div class="mt-3 flex items-center gap-4"><button @click="liked=!liked" :class="liked?'text-indigo-300':'text-slate-600 hover:text-slate-300'" class="flex items-center gap-1.5 text-[10px]" aria-label="Mark helpful"><i data-lucide="thumbs-up" class="h-3.5 w-3.5"></i><span x-text="liked?'13':'12'">12</span></button><button @click="reply()" class="text-[10px] text-slate-600 hover:text-indigo-300">Reply</button></div>
+                <div x-cloak x-show="confirm" x-transition class="mt-3 flex items-center gap-2 rounded-xl border border-rose-400/15 bg-rose-400/[.04] p-2.5"><span class="flex-1 text-[10px] text-slate-300">Delete this comment?</span><button @click="confirm=false" class="text-[10px] text-slate-500">Cancel</button><button hx-post="/messages/1/delete/" hx-target="closest .comment" hx-swap="outerHTML swap:300ms" @click="$dispatch('toast',{text:'Comment deleted'})" class="rounded-lg bg-rose-500 px-2.5 py-1.5 text-[10px] font-semibold">Delete</button><!-- DJANGO: {% csrf_token %} | {% url 'edit-message' message.pk %} (update-message) | {% url 'delete-message' message.pk %} -->
+                </div>
+                <div class="threadline ml-1 mt-4 space-y-4 pl-4">
+                  <div class="flex gap-2.5"><img class="h-6 w-6 rounded-full object-cover" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=64&q=80" alt="Jules Morgan"><div>
+                      <div class="flex gap-2"><a href="/profile/julesm/" class="text-[10px] font-semibold text-slate-300">julesm</a><span class="text-[10px] text-slate-600">1 day ago</span></div>
+                      <p class="mt-1 text-[11px] leading-5 text-slate-500">Love that. Making the standard explicit changed the conversation for us, too.</p><button class="mt-1 text-[10px] text-slate-600 hover:text-indigo-300" @click="reply()">Reply</button></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="comment rounded-2xl p-3 sm:p-4" x-data="{liked:false}">
+              <div class="flex gap-3"><img class="h-8 w-8 shrink-0 rounded-full object-cover" src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=80&q=80" alt="Theo Brooks"><div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2"><a href="/profile/theo.builds/" class="text-xs font-semibold text-slate-200">theo.builds</a><span class="text-[10px] text-slate-600">2 days ago</span></div>
+                  <p class="mt-2 text-xs leading-6 text-slate-400">“Make the safe path the easy path” is such a useful framing. We recently made our deployment checks more visible, and that one change prevented a whole class of avoidable mistakes.</p>
+                  <div class="mt-3 flex gap-4"><button @click="liked=!liked" :class="liked?'text-indigo-300':'text-slate-600 hover:text-slate-300'" class="flex items-center gap-1.5 text-[10px]" aria-label="Mark helpful"><i data-lucide="thumbs-up" class="h-3.5 w-3.5"></i><span x-text="liked?'9':'8'">8</span></button><button class="text-[10px] text-slate-600 hover:text-indigo-300">Reply</button></div>
+                </div>
+              </div>
+            </div>
+            <div class="comment rounded-2xl p-3 sm:p-4">
+              <div class="flex gap-3"><img class="h-8 w-8 shrink-0 rounded-full object-cover" src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=80&q=80" alt="Nina Patel"><div>
+                  <div class="flex flex-wrap items-center gap-2"><a href="/profile/ninap/" class="text-xs font-semibold text-slate-200">nina.p</a><span class="text-[10px] text-slate-600">2 days ago</span></div>
+                  <p class="mt-2 text-xs leading-6 text-slate-400">I&apos;d add: write down the reason behind a constraint, not just the constraint itself. Context is the first thing we lose when a team changes.</p>
+                  <div class="mt-3 flex gap-4"><button class="flex items-center gap-1.5 text-[10px] text-slate-600 hover:text-indigo-300" aria-label="Mark helpful"><i data-lucide="thumbs-up" class="h-3.5 w-3.5"></i>6</button><button class="text-[10px] text-slate-600 hover:text-indigo-300">Reply</button></div>
+                </div>
+              </div>
+            </div>
+            <div class="comment rounded-2xl p-3 sm:p-4">
+              <div class="flex gap-3"><img class="h-8 w-8 shrink-0 rounded-full object-cover" src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=80&q=80" alt="Alex Chen"><div>
+                  <div class="flex flex-wrap items-center gap-2"><a href="/profile/alexchen/" class="text-xs font-semibold text-slate-200">alexchen</a><span class="text-[10px] text-slate-600">yesterday</span></div>
+                  <p class="mt-2 text-xs leading-6 text-slate-400">The point about reading being the dominant activity should be on every engineering team&apos;s wall. Thanks for putting this into words.</p>
+                  <div class="mt-3 flex gap-4"><button class="flex items-center gap-1.5 text-[10px] text-slate-600 hover:text-indigo-300" aria-label="Mark helpful"><i data-lucide="thumbs-up" class="h-3.5 w-3.5"></i>4</button><button class="text-[10px] text-slate-600 hover:text-indigo-300">Reply</button></div>
+                </div>
+              </div>
+            </div>
+            <div class="comment rounded-2xl p-3 sm:p-4">
+              <div class="flex gap-3"><img class="h-8 w-8 shrink-0 rounded-full object-cover" src="https://images.unsplash.com/photo-1521119989659-a83eee488004?auto=format&fit=crop&w=80&q=80" alt="Rowan Lee"><div>
+                  <div class="flex flex-wrap items-center gap-2"><a href="/profile/rowanlee/" class="text-xs font-semibold text-slate-200">rowanlee</a><span class="text-[10px] text-slate-600">yesterday</span><span class="rounded bg-white/[.06] px-1.5 py-0.5 text-[9px] text-slate-500">Edited</span></div>
+                  <p class="mt-2 text-xs leading-6 text-slate-400">Curious how you balance this with a fast-moving early-stage team. We sometimes feel like any investment in structure is a tax on momentum.</p>
+                  <div class="mt-3 flex gap-4"><button class="flex items-center gap-1.5 text-[10px] text-slate-600 hover:text-indigo-300" aria-label="Mark helpful"><i data-lucide="thumbs-up" class="h-3.5 w-3.5"></i>3</button><button class="text-[10px] text-slate-600 hover:text-indigo-300">Reply</button></div>
+                </div>
+              </div>
+            </div>
+            <div class="comment rounded-2xl p-3 sm:p-4">
+              <div class="flex gap-3"><img class="h-8 w-8 shrink-0 rounded-full object-cover" src="https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=80&q=80" alt="Sofia Kim"><div>
+                  <div class="flex flex-wrap items-center gap-2"><a href="/profile/sofiak/" class="text-xs font-semibold text-slate-200">sofiak</a><span class="text-[10px] text-slate-600">6 hours ago</span></div>
+                  <p class="mt-2 text-xs leading-6 text-slate-400">This was exactly the reminder I needed before a refactor. Less ceremony, more clarity.</p>
+                  <div class="mt-3 flex gap-4"><button class="flex items-center gap-1.5 text-[10px] text-slate-600 hover:text-indigo-300" aria-label="Mark helpful"><i data-lucide="thumbs-up" class="h-3.5 w-3.5"></i>2</button><button class="text-[10px] text-slate-600 hover:text-indigo-300">Reply</button></div>
+                </div>
+              </div>
+            </div>
+            <!-- PARTIAL END: partials/comment.html -->
+          </div>
+          <div class="skeleton htmx-indicator mt-5 space-y-3 rounded-2xl p-4">
+            <div class="h-4 w-1/3 rounded">
+            </div>
+            <div class="h-3 w-full rounded">
+            </div>
+            <div class="h-3 w-2/3 rounded">
+            </div>
+          </div><button class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/[.09] py-3 text-xs font-medium text-slate-400 transition hover:border-indigo-400/30 hover:text-white" hx-get="/posts/1/messages/?page=2" hx-target="#comment-list" hx-swap="beforeend" hx-indicator=".skeleton"><i data-lucide="loader-circle" class="htmx-indicator h-4 w-4 animate-spin"></i>Load more comments <i data-lucide="chevron-down" class="h-3.5 w-3.5"></i></button><div class="sr-only" aria-live="polite">No comments yet. Be the first to share your thoughts.</div>
+      </section>
+      <!-- RELATED -->
+      <section class="mx-auto max-w-6xl border-t border-white/[.06] py-12">
+        <div class="flex items-end justify-between">
+          <div><span class="text-[10px] font-semibold uppercase tracking-[.18em] text-indigo-300">More to explore</span><h2 class="mt-2 text-2xl font-bold tracking-[-.045em]">Keep reading</h2>
+          </div><a href="/" class="hidden items-center gap-1.5 text-xs text-indigo-300 hover:text-white sm:flex">All posts <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i></a></div>
+        <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <!-- PARTIAL: partials/related_post_card.html --><a href="/posts/2/" class="glass group overflow-hidden rounded-2xl transition hover:-translate-y-1 hover:border-indigo-400/30"><div class="overflow-hidden"><img src="https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=700&q=80" alt="Colorful visual design materials" class="h-40 w-full object-cover transition duration-500 group-hover:scale-105"></div>
+          <div class="p-4"><span class="rounded-md bg-violet-400/10 px-2 py-1 text-[9px] font-semibold text-violet-300">Design</span><h3 class="mt-3 text-sm font-semibold leading-5 text-slate-100 group-hover:text-indigo-200">A design system is a conversation, not a library</h3>
+            <div class="mt-4 flex gap-4 text-[10px] text-slate-500"><span class="flex items-center gap-1"><i data-lucide="arrow-up" class="h-3 w-3"></i>186</span><span class="flex items-center gap-1"><i data-lucide="message-circle" class="h-3 w-3"></i>18</span></div>
+          </div></a><a href="/posts/4/" class="glass group overflow-hidden rounded-2xl transition hover:-translate-y-1 hover:border-indigo-400/30"><div class="overflow-hidden"><img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=700&q=80" alt="Team collaborating at a shared table" class="h-40 w-full object-cover transition duration-500 group-hover:scale-105"></div>
+          <div class="p-4"><span class="rounded-md bg-amber-400/10 px-2 py-1 text-[9px] font-semibold text-amber-300">Career</span><h3 class="mt-3 text-sm font-semibold leading-5 text-slate-100 group-hover:text-indigo-200">Your first management role is a new craft</h3>
+            <div class="mt-4 flex gap-4 text-[10px] text-slate-500"><span class="flex items-center gap-1"><i data-lucide="arrow-up" class="h-3 w-3"></i>98</span><span class="flex items-center gap-1"><i data-lucide="message-circle" class="h-3 w-3"></i>14</span></div>
+          </div></a><a href="/posts/6/" class="glass group overflow-hidden rounded-2xl transition hover:-translate-y-1 hover:border-indigo-400/30"><div class="overflow-hidden"><img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=700&q=80" alt="Laptop and notebook on a desk" class="h-40 w-full object-cover transition duration-500 group-hover:scale-105"></div>
+          <div class="p-4"><span class="rounded-md bg-cyan-400/10 px-2 py-1 text-[9px] font-semibold text-cyan-300">Tutorials</span><h3 class="mt-3 text-sm font-semibold leading-5 text-slate-100 group-hover:text-indigo-200">A practical guide to making your side project accessible</h3>
+            <div class="mt-4 flex gap-4 text-[10px] text-slate-500"><span class="flex items-center gap-1"><i data-lucide="arrow-up" class="h-3 w-3"></i>61</span><span class="flex items-center gap-1"><i data-lucide="message-circle" class="h-3 w-3"></i>9</span></div>
+          </div></a><!-- DJANGO: {% for related_post in related_posts %} ... {% endfor %} -->
+          <!-- PARTIAL END: partials/related_post_card.html -->
+        </div>
+      </section>
+      <!-- CTA -->
+      <section class="mx-auto max-w-6xl pb-16">
+        <div class="glass relative overflow-hidden rounded-3xl px-6 py-12 text-center sm:px-12 sm:py-14">
+          <div class="mesh absolute inset-0 opacity-25">
+          </div>
+          <div class="absolute -left-20 top-1/2 h-56 w-56 -translate-y-1/2 rounded-full bg-indigo-500/15 blur-[90px]">
+          </div>
+          <div class="relative"><span class="text-[10px] font-semibold uppercase tracking-[.2em] text-indigo-300">Your next chapter starts here</span><h2 class="gradient-text mx-auto mt-3 max-w-2xl text-3xl font-bold tracking-[-.05em] sm:text-4xl">Start Sharing Your Voice Today</h2>
+            <p class="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-400">Join a community that values your perspective. Read, write, and find your people.</p>
+            <div class="mt-7 flex flex-wrap justify-center gap-3"><a href="/register/" class="btn-sheen flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-5 py-3 text-xs font-semibold">Create Account <i data-lucide="arrow-right" class="h-4 w-4"></i></a><a href="/categories/" class="rounded-xl border border-white/[.13] bg-white/[.03] px-5 py-3 text-xs font-semibold text-slate-200">Browse Categories</a></div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <!-- FOOTER -->
+    <footer class="border-t border-white/[.06] bg-black/20">
+      <div class="mx-auto max-w-6xl px-5 pb-8 pt-10">
+        <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(4,1fr)]">
+          <div><a href="/" class="flex items-center gap-2.5"><span class="grid h-8 w-8 place-items-center rounded-[10px] bg-gradient-to-br from-indigo-400 via-indigo-600 to-blue-500"><i data-lucide="boxes" class="h-4 w-4"></i></span><span class="font-bold">Dev<span class="text-indigo-300">Blog</span></span></a><p class="mt-3 max-w-xs text-xs leading-5 text-slate-500">A place for ideas worth sharing and conversations worth having.</p>
+          </div>
+          <div>
+            <h3 class="text-[11px] font-semibold">Explore</h3>
+            <div class="mt-3 space-y-2 text-[11px] text-slate-500"><a class="block hover:text-white" href="/">Latest posts</a><a class="block hover:text-white" href="/categories/">Categories</a></div>
+          </div>
+          <div>
+            <h3 class="text-[11px] font-semibold">Community</h3>
+            <div class="mt-3 space-y-2 text-[11px] text-slate-500"><a class="block hover:text-white" href="/activity/">Activity</a><a class="block hover:text-white" href="/about/">About us</a></div>
+          </div>
+          <div>
+            <h3 class="text-[11px] font-semibold">Account</h3>
+            <div class="mt-3 space-y-2 text-[11px] text-slate-500"><a class="block hover:text-white" href="/login/">Sign in</a><a class="block hover:text-white" href="/register/">Create account</a></div>
+          </div>
+          <div>
+            <h3 class="text-[11px] font-semibold">Legal</h3>
+            <div class="mt-3 space-y-2 text-[11px] text-slate-500"><a class="block hover:text-white" href="/privacy/">Privacy</a><a class="block hover:text-white" href="/terms/">Terms</a></div>
+          </div>
+        </div>
+        <div class="mt-8 border-t border-white/[.06] pt-5 text-[10px] text-slate-600">© 2025 DevBlog Community. Made for curious minds.</div>
+      </div>
+    </footer>
+    <!-- SEARCH MODAL -->
+    <div x-cloak x-show="palette" x-transition.opacity @keydown.escape.window="palette=false" @click.self="palette=false" class="fixed inset-0 z-[70] flex items-start justify-center bg-black/70 px-4 pt-[16vh] backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Search the community" x-trap="palette">
+      <div class="glass w-full max-w-xl overflow-hidden rounded-2xl">
+        <div class="flex items-center gap-3 border-b border-white/[.08] px-4"><i data-lucide="search" class="h-4 w-4 text-indigo-300"></i><input x-ref="searchInput" x-effect="if(palette)$nextTick(()=>$refs.searchInput.focus())" type="search" placeholder="Search posts, topics, people..." class="h-14 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-500"><kbd class="rounded-md border border-white/10 px-1.5 py-1 text-[10px] text-slate-500">ESC</kbd></div>
+        <div class="p-2"><a href="/categories/tech/" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs text-slate-300 hover:bg-white/[.06]"><i data-lucide="hash" class="h-4 w-4 text-blue-300"></i>Software engineering</a><a href="/categories/design/" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs text-slate-300 hover:bg-white/[.06]"><i data-lucide="hash" class="h-4 w-4 text-violet-300"></i>Design systems</a></div>
+      </div>
+    </div>
+    <!-- DELETE MODAL -->
+    <div x-cloak x-show="deleteModal" x-transition.opacity @keydown.escape.window="deleteModal=false" @click.self="deleteModal=false" class="fixed inset-0 z-[75] grid place-items-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+      <div x-transition.scale class="glass w-full max-w-sm rounded-2xl p-6"><span class="grid h-11 w-11 place-items-center rounded-xl bg-rose-400/10 text-rose-300"><i data-lucide="triangle-alert" class="h-5 w-5"></i></span><h2 id="delete-title" class="mt-4 text-lg font-semibold">Delete this post?</h2>
+        <p class="mt-2 text-xs leading-5 text-slate-400">This action can&apos;t be undone. The post and its discussion will be permanently removed.</p>
+        <div class="mt-6 flex justify-end gap-2"><button @click="deleteModal=false" class="rounded-xl border border-white/10 px-4 py-2.5 text-xs text-slate-300">Cancel</button><form action="/posts/1/delete/" method="post">
+            <!-- DJANGO: {% csrf_token %} --><button type="submit" class="rounded-xl bg-rose-500 px-4 py-2.5 text-xs font-semibold">Delete post</button></form>
+        </div>
+        <!-- DJANGO: {% url 'delete-post' post.pk %} -->
+      </div>
+    </div>
+    <!-- TOASTS -->
+    <div class="fixed bottom-20 right-5 z-[95] flex w-[min(350px,calc(100vw-2.5rem))] flex-col gap-2 lg:bottom-5" aria-live="polite"><template x-for="toast in toasts" :key="toast.id"><div x-transition class="glass flex items-center gap-3 rounded-xl px-4 py-3 shadow-xl"><span class="grid h-7 w-7 place-items-center rounded-lg bg-indigo-400/15 text-indigo-300"><i data-lucide="check" class="h-4 w-4"></i></span><span class="flex-1 text-xs font-medium text-slate-200" x-text="toast.text"></span><button @click="dismiss(toast.id)" aria-label="Dismiss"><i data-lucide="x" class="h-4 w-4 text-slate-500"></i></button></div></template></div>
+    <!-- DJANGO: {% for message in messages %} show as Alpine toast notifications {% endfor %} -->
+<button x-cloak x-show="scrollY>600" x-transition @click="window.scrollTo({top:0,behavior:'smooth'})" class="fixed bottom-20 left-4 z-40 grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-[#141621]/90 text-slate-300 shadow-lg backdrop-blur hover:text-white lg:bottom-5" aria-label="Back to top"><i data-lucide="arrow-up" class="h-4 w-4"></i></button>
+<script>function postPage(){return{progress:0,scrollY:0,palette:false,deleteModal:false,bookmarked:false,activeHeading:'clarity',statsSeen:false,copied:false,toasts:[],toastId:1,updateScroll(){this.scrollY=window.scrollY;let max=document.documentElement.scrollHeight-window.innerHeight;this.progress=max>0?Math.min(100,window.scrollY/max*100):0},sharePost(){if(navigator.clipboard)navigator.clipboard.writeText(location.href);this.$dispatch('toast',{text:'Link copied'})},copyCode(){navigator.clipboard?.writeText(document.querySelector('pre code').innerText);this.copied=true;setTimeout(()=>this.copied=false,1500)},init(){window.addEventListener('toast',e=>this.notify(e.detail.text));if(window.lucide)lucide.createIcons();document.body.addEventListener('htmx:afterSwap',()=>window.lucide&&lucide.createIcons())},notify(text){let id=this.toastId++;this.toasts.push({id,text});setTimeout(()=>this.dismiss(id),3200)},dismiss(id){this.toasts=this.toasts.filter(t=>t.id!==id)}}}document.addEventListener('DOMContentLoaded',()=>window.lucide&&lucide.createIcons())</script>
+</body>
+</html>
