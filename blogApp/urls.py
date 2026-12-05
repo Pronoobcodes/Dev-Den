@@ -29,7 +29,3 @@ urlpatterns = [
     path('toggle-bookmark/<int:pk>/', views.toggle_bookmark_view, name='toggle-bookmark'),
     path('search/suggest/', views.search_suggest_view, name='search-suggest'),
 ]
-
-# TEMPORARY: UI kit for foundation testing (remove in cleanup phase)
-if settings.DEBUG:
-    urlpatterns.append(path('_ui-kit/', views.ui_kit_view, name='ui-kit'))

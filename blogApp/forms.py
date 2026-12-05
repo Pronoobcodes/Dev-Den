@@ -142,17 +142,6 @@ class PostImageField(forms.ImageField):
         return super().clean(data, initial)
 
 
-class CustomUserCreationForm(UserCreationForm):
-    class Meta:
-        model = User
-        fields = ('fullname', 'username', 'email', 'bio', 'avatar', 'password1', 'password2')
-
-class CustomUserUpdateForm(ModelForm):
-    class Meta:
-        model = User
-        fields = ('fullname', 'username', 'email', 'bio', 'avatar', 'location', 'website')
-
-
 class PostForm(ModelForm):
     title = forms.CharField(max_length=120, strip=True)
     description = forms.CharField(strip=True, widget=forms.Textarea)

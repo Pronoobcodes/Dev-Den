@@ -235,31 +235,14 @@ class TemplateFiltersTest(TestCase):
         self.assertIn('q=test', result)
 
 
-@override_settings(DEBUG=True)
-class UIKitPageTest(TestCase):
+class BaseShellTest(TestCase):
     def render_ui_kit(self, user=None):
-        request = RequestFactory().get('/_ui-kit/')
+        request = RequestFactory().get('/')
         request.user = user or AnonymousUser()
-        request.resolver_match = SimpleNamespace(url_name='ui-kit')
+        request.resolver_match = SimpleNamespace(url_name='home')
         request.session = self.client.session
         request._messages = FallbackStorage(request)
-        return render(request, 'blogApp/_uikit.html', {'category_colors': Category.COLOR_CHOICES})
-
-    def test_ui_kit_anonymous(self):
-        """UI-kit template should render for anonymous users."""
-        response = self.render_ui_kit()
-        self.assertEqual(response.status_code, 200)
-
-    def test_ui_kit_authenticated(self):
-        """UI-kit template should render for authenticated users."""
-        user = User.objects.create_user(email='uitest@test.com', username='uitest')
-        response = self.render_ui_kit(user)
-        self.assertEqual(response.status_code, 200)
-
-    def test_ui_kit_no_django_comments(self):
-        """UI-kit page should not contain <!-- DJANGO: comments."""
-        response = self.render_ui_kit()
-        self.assertNotIn('<!-- DJANGO:', response.content.decode())
+        return render(request, 'blogApp/base.html', {'category_colors': Category.COLOR_CHOICES})
 
     def test_navbar_logout_uses_post_form(self):
         user = User.objects.create_user(email='navbar@test.com', username='navbar')

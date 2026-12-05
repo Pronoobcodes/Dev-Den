@@ -142,8 +142,9 @@ def username_status_view(request):
     )
 
 
-@require_POST
 def logout_view(request):
+    if request.method != "POST":
+        return redirect('home')
     logout(request)
     messages.success(request, "You've been logged out. See you soon!")
     return redirect('home')
@@ -560,7 +561,7 @@ def delete_post_view(request, pk):
         post.delete()
         messages.success(request, "Post deleted")
         return redirect('home')
-    return render(request, 'blogApp/delete.html', {'obj':post})
+    return redirect('post', pk=post.id)
 
 
 @login_required(login_url='login')
@@ -620,7 +621,7 @@ def delete_message_view(request, pk):
             )
             return htmx_toast(response, "Comment deleted")
         return redirect('post', pk=post_id)
-    return render(request, 'blogApp/delete.html', {'obj':message})
+    return redirect('post', pk=message.post_id)
 
 
 @login_required(login_url='login')
@@ -847,13 +848,13 @@ def upvote_post_view(request, pk):
             return htmx_redirect(reverse("login") + "?next=" + request.path)
         return redirect("login")
     post = get_object_or_404(Post, id=pk)
-    # TODO: remove GET support in cleanup step.
-    if request.method in ("POST", "GET"):
-        post.downvotes.remove(request.user)
-        if post.upvotes.filter(pk=request.user.pk).exists():
-            post.upvotes.remove(request.user)
-        else:
-            post.upvotes.add(request.user)
+    if request.method != "POST":
+        return redirect("post", pk=post.id)
+    post.downvotes.remove(request.user)
+    if post.upvotes.filter(pk=request.user.pk).exists():
+        post.upvotes.remove(request.user)
+    else:
+        post.upvotes.add(request.user)
     if request.htmx:
         post = posts_for_cards(request).get(pk=post.pk)
         layout = request.POST.get("layout", "card")
@@ -872,13 +873,13 @@ def downvote_post_view(request, pk):
             return htmx_redirect(reverse("login") + "?next=" + request.path)
         return redirect("login")
     post = get_object_or_404(Post, id=pk)
-    # TODO: remove GET support in cleanup step.
-    if request.method in ("POST", "GET"):
-        post.upvotes.remove(request.user)
-        if post.downvotes.filter(pk=request.user.pk).exists():
-            post.downvotes.remove(request.user)
-        else:
-            post.downvotes.add(request.user)
+    if request.method != "POST":
+        return redirect("post", pk=post.id)
+    post.upvotes.remove(request.user)
+    if post.downvotes.filter(pk=request.user.pk).exists():
+        post.downvotes.remove(request.user)
+    else:
+        post.downvotes.add(request.user)
     if request.htmx:
         post = posts_for_cards(request).get(pk=post.pk)
         layout = request.POST.get("layout", "card")
@@ -896,9 +897,9 @@ def toggle_bookmark_view(request, pk):
         if request.htmx:
             return htmx_redirect(reverse("login") + "?next=" + request.path)
         return redirect("login")
-    if request.method != "POST":
-        return HttpResponse(status=405)
     post = get_object_or_404(Post, pk=pk)
+    if request.method != "POST":
+        return redirect("post", pk=post.id)
     if post.bookmarks.filter(pk=request.user.pk).exists():
         post.bookmarks.remove(request.user)
         message = "Bookmark removed"
@@ -1121,9 +1122,3 @@ def people_search_view(request):
         "blogApp/partials/people_results.html",
         {"people": people, "q": query},
     )
-
-
-# TEMPORARY: UI kit for foundation testing (remove in cleanup phase)
-def ui_kit_view(request):
-    """TEMPORARY: UI kit page for testing foundation components."""
-    return render(request, 'blogApp/_uikit.html', {'category_colors': Category.COLOR_CHOICES})
