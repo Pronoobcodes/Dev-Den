@@ -142,6 +142,10 @@ def username_status_view(request):
     )
 
 
+def healthz_view(request):
+    return HttpResponse("ok", content_type="text/plain")
+
+
 def logout_view(request):
     if request.method != "POST":
         return redirect('home')
