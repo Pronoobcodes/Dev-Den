@@ -1,6 +1,6 @@
 {% extends "blogApp/base.html" %}
 
-{% block title %}Account settings — DevBlog{% endblock %}
+{% block title %}Account settings DevBlog{% endblock %}
 
 {% block content %}
 <div class="space-y-6" x-data="settingsPage()" data-fullname="{{ profile_form.fullname.value|default_if_none:'' }}" data-username="{{ profile_form.username.value|default_if_none:'' }}" data-bio="{{ profile_form.bio.value|default_if_none:'' }}" data-location="{{ profile_form.location.value|default_if_none:'' }}" data-website="{{ profile_form.website.value|default_if_none:'' }}" data-avatar="{{ request.user.avatar_url }}" data-default-avatar="{{ default_avatar_url }}" @beforeunload.window="if (dirty.profile || dirty.account || dirty.password) $event.preventDefault()">

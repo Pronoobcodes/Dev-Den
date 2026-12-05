@@ -1,7 +1,7 @@
 {% extends "blogApp/base.html" %}
 {% load blog_extras %}
 
-{% block title %}{% if post %}Edit {{ post.title }}{% else %}Create a post{% endif %} — DevBlog{% endblock %}
+{% block title %}{% if post %}Edit {{ post.title }}{% else %}Create a post{% endif %} DevBlog{% endblock %}
 
 {% block content %}
 {{ editor_initial_state|json_script:"post-editor-initial-state" }}

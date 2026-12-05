@@ -1,6 +1,6 @@
 {% extends "blogApp/base.html" %}
 {% load blog_extras %}
-{% block title %}Explore Topics — DevBlog{% endblock %}
+{% block title %}Explore Topics DevBlog{% endblock %}
 {% block content %}
 <div x-data="{previewOpen:{{ preview_open|yesno:'true,false' }},moveCard(event,step){const cards=[...this.$refs.grid.querySelectorAll('.category-card')];const index=cards.indexOf(event.target.closest('.category-card'));if(index>=0)cards[Math.max(0,Math.min(cards.length-1,index+step))].focus()},previewSwapped(event){if(event.detail.target.id==='category-preview-content'){this.previewOpen=true;this.$nextTick(()=>this.$refs.preview.scrollIntoView({behavior:'smooth',block:'center'}))}},closePreview(){this.previewOpen=false;this.$refs.previewContent.replaceChildren()}}" @htmx:after-swap.camel.window="previewSwapped($event)" @keydown.escape.window="if(previewOpen)closePreview()">
 <section class="relative py-12 text-center">
