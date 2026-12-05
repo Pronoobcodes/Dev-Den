@@ -669,7 +669,24 @@ The virtual environment is not activated or does not have the required packages 
 - Rebuilt the footer, toast, confirmation, and scroll-helper partials to match V0 behavior and classes.
 - Replaced the draft base layout and shared JS/CSS with a V0-derived shell rather than keeping the earlier simplified implementation.
 
-### Verification
+---
+
+## Migration Complete (2026-12-05)
+
+### Cleanup Summary
+- **Removed 23 legacy templates**: `main.html`, `navbar.html`, `home.html`, `home_old.html`, `post.html`, `post_old.html`, `post_form.html`, `post_form_old.html`, `profile.html`, `profile_old.html`, `login_register.html`, `login_register_old.html`, `update_user.html`, `categories.html`, `category.html`, `activity_page.html`, `activity.html`, `feed.html`, `inbox.html`, `private_chat.html`, `delete.html`, `delete_old.html`, `_uikit.html`.
+- **Removed 22 legacy static files**: `static/css/style.css`, `static/js/script.js`, `static/js/private_chat.js`, `static/media/icons/*.svg` (16 files), `static/media/images/Wallpaper_*.jpg` (2 files), `static/media/images/logo1.svg`. (`avatar.webp` was kept pending DB check.)
+- **Removed temporary tooling & dead code**: `blogApp/management/commands/seed_demo.py`, `ui_kit_view` and `_ui-kit/` URL, `CustomUserCreationForm`, `CustomUserUpdateForm`, and GET fallbacks on `upvote-post`, `downvote-post`, `toggle-bookmark`, `delete-post`, `delete-message`, and `logout`.
+
+### Rollback
+- Git tag: `pre-cleanup` (at commit `45a972c`)
+- Backup archive: `C:\Users\Administrator\Documents\Projects\Blog2_backup_precleanup_20261205_0941.zip` (2.84 MB)
+
+### Production Readiness (Not Changed)
+- `CHANNEL_LAYERS` uses `InMemoryChannelLayer` (replace with Redis in production).
+- `DEBUG` defaults to `True` and `SECRET_KEY` falls back to `'dev-secret-key'`.
+- `MEDIA_URL` is only served by Django when `DEBUG=True`.
+
 - `manage.py check`: passed.
 - `makemigrations --check --dry-run`: no changes detected.
 - `showmigrations blogApp`: all migrations through `0011_set_category_defaults` applied.
@@ -711,7 +728,24 @@ This foundation milestone does not migrate the individual V0 content pages or ad
 - Category Follow buttons and member counts were removed because no follow model or real member count is available.
 - Post body HTML, V0 Key Takeaways, classic duplicate pagination, and fake category sparkline data were removed.
 
-### Verification
+---
+
+## Migration Complete (2026-12-05)
+
+### Cleanup Summary
+- **Removed 23 legacy templates**: `main.html`, `navbar.html`, `home.html`, `home_old.html`, `post.html`, `post_old.html`, `post_form.html`, `post_form_old.html`, `profile.html`, `profile_old.html`, `login_register.html`, `login_register_old.html`, `update_user.html`, `categories.html`, `category.html`, `activity_page.html`, `activity.html`, `feed.html`, `inbox.html`, `private_chat.html`, `delete.html`, `delete_old.html`, `_uikit.html`.
+- **Removed 22 legacy static files**: `static/css/style.css`, `static/js/script.js`, `static/js/private_chat.js`, `static/media/icons/*.svg` (16 files), `static/media/images/Wallpaper_*.jpg` (2 files), `static/media/images/logo1.svg`. (`avatar.webp` was kept pending DB check.)
+- **Removed temporary tooling & dead code**: `blogApp/management/commands/seed_demo.py`, `ui_kit_view` and `_ui-kit/` URL, `CustomUserCreationForm`, `CustomUserUpdateForm`, and GET fallbacks on `upvote-post`, `downvote-post`, `toggle-bookmark`, `delete-post`, `delete-message`, and `logout`.
+
+### Rollback
+- Git tag: `pre-cleanup` (at commit `45a972c`)
+- Backup archive: `C:\Users\Administrator\Documents\Projects\Blog2_backup_precleanup_20261205_0941.zip` (2.84 MB)
+
+### Production Readiness (Not Changed)
+- `CHANNEL_LAYERS` uses `InMemoryChannelLayer` (replace with Redis in production).
+- `DEBUG` defaults to `True` and `SECRET_KEY` falls back to `'dev-secret-key'`.
+- `MEDIA_URL` is only served by Django when `DEBUG=True`.
+
 - Backup: `C:\Users\Administrator\Documents\Projects\Blog2_backup_full_20261202_1012.zip` (2.58 MB) contains a consistent database copy plus `media`, `static`, `blogApp/templates`, `frontend_src`, and `docs`.
 - `manage.py check`, `makemigrations --check --dry-run`, migration tests, full test suite (42 tests, 4 skipped), and collectstatic dry-run passed.
 - Desktop and mobile browser rendering was checked for Home, Categories, and Activity. The search palette now returns 5 real post matches and supports arrow/Enter navigation.
@@ -734,7 +768,24 @@ This foundation milestone does not migrate the individual V0 content pages or ad
 - Categories and Activity use server-backed filters and page data. Category previews load through HTMX and close with Escape or the close button. The activity poll uses the Pause button's `aria-pressed` state.
 - Added the requested category color-variable palette and activity event colors, server-rendered event staggering, and missing page styles/animation definitions. Home, Categories, and Activity templates contain no v0 standalone shell, remote image references, or demo-only client data.
 
-### Verification
+---
+
+## Migration Complete (2026-12-05)
+
+### Cleanup Summary
+- **Removed 23 legacy templates**: `main.html`, `navbar.html`, `home.html`, `home_old.html`, `post.html`, `post_old.html`, `post_form.html`, `post_form_old.html`, `profile.html`, `profile_old.html`, `login_register.html`, `login_register_old.html`, `update_user.html`, `categories.html`, `category.html`, `activity_page.html`, `activity.html`, `feed.html`, `inbox.html`, `private_chat.html`, `delete.html`, `delete_old.html`, `_uikit.html`.
+- **Removed 22 legacy static files**: `static/css/style.css`, `static/js/script.js`, `static/js/private_chat.js`, `static/media/icons/*.svg` (16 files), `static/media/images/Wallpaper_*.jpg` (2 files), `static/media/images/logo1.svg`. (`avatar.webp` was kept pending DB check.)
+- **Removed temporary tooling & dead code**: `blogApp/management/commands/seed_demo.py`, `ui_kit_view` and `_ui-kit/` URL, `CustomUserCreationForm`, `CustomUserUpdateForm`, and GET fallbacks on `upvote-post`, `downvote-post`, `toggle-bookmark`, `delete-post`, `delete-message`, and `logout`.
+
+### Rollback
+- Git tag: `pre-cleanup` (at commit `45a972c`)
+- Backup archive: `C:\Users\Administrator\Documents\Projects\Blog2_backup_precleanup_20261205_0941.zip` (2.84 MB)
+
+### Production Readiness (Not Changed)
+- `CHANNEL_LAYERS` uses `InMemoryChannelLayer` (replace with Redis in production).
+- `DEBUG` defaults to `True` and `SECRET_KEY` falls back to `'dev-secret-key'`.
+- `MEDIA_URL` is only served by Django when `DEBUG=True`.
+
 - Added navbar route tests covering Home, Categories, Activity, Inbox, private messages, and unmapped routes; added coverage for all ten category color-variable values.
 - Targeted tests: 13 passed. Full suite: 45 passed, 4 skipped. `manage.py check` and `git diff --check` passed.
 - Browser verification: Home, Categories, and Activity checked at desktop and mobile widths. The active pill matched the active link after boosted navigation and resize; mobile active links matched; category preview opened and cleared on Escape; Activity Pause set `aria-pressed="true"`.
@@ -761,7 +812,24 @@ This foundation milestone does not migrate the individual V0 content pages or ad
 - Added authenticated POST preview endpoint `post-preview/`; Markdown preview is rendered and sanitized on the server. Browser-local drafts cover title/body/category only; image data is not stored in local storage.
 - Create/update redirect to the saved post. Page CSS is in `static/css/app.css`; the shared navbar, footer, toast/confirm UI, search, progress, and back-to-top remain provided by `base.html`.
 
-### Verification
+---
+
+## Migration Complete (2026-12-05)
+
+### Cleanup Summary
+- **Removed 23 legacy templates**: `main.html`, `navbar.html`, `home.html`, `home_old.html`, `post.html`, `post_old.html`, `post_form.html`, `post_form_old.html`, `profile.html`, `profile_old.html`, `login_register.html`, `login_register_old.html`, `update_user.html`, `categories.html`, `category.html`, `activity_page.html`, `activity.html`, `feed.html`, `inbox.html`, `private_chat.html`, `delete.html`, `delete_old.html`, `_uikit.html`.
+- **Removed 22 legacy static files**: `static/css/style.css`, `static/js/script.js`, `static/js/private_chat.js`, `static/media/icons/*.svg` (16 files), `static/media/images/Wallpaper_*.jpg` (2 files), `static/media/images/logo1.svg`. (`avatar.webp` was kept pending DB check.)
+- **Removed temporary tooling & dead code**: `blogApp/management/commands/seed_demo.py`, `ui_kit_view` and `_ui-kit/` URL, `CustomUserCreationForm`, `CustomUserUpdateForm`, and GET fallbacks on `upvote-post`, `downvote-post`, `toggle-bookmark`, `delete-post`, `delete-message`, and `logout`.
+
+### Rollback
+- Git tag: `pre-cleanup` (at commit `45a972c`)
+- Backup archive: `C:\Users\Administrator\Documents\Projects\Blog2_backup_precleanup_20261205_0941.zip` (2.84 MB)
+
+### Production Readiness (Not Changed)
+- `CHANNEL_LAYERS` uses `InMemoryChannelLayer` (replace with Redis in production).
+- `DEBUG` defaults to `True` and `SECRET_KEY` falls back to `'dev-secret-key'`.
+- `MEDIA_URL` is only served by Django when `DEBUG=True`.
+
 - Added focused form, upload, create/update, preview-security, detail/comment, and code-copy tests.
 - Targeted runs: Post Form 8 passed; Post Detail 6 passed; Markdown 7 passed. Full suite: 66 passed, 4 skipped. `manage.py check` and `git diff --check` passed.
 - Browser checked editor and detail at desktop and mobile widths. The editor preview updated through HTMX, unsafe HTML displayed as text, the mobile Write/Preview tabs worked, and boosted navigation reinitialized editor/detail Alpine state and the detail share action.
@@ -781,7 +849,24 @@ This foundation milestone does not migrate the individual V0 content pages or ad
 - Enabled `django-cleanup` for replaced uploaded avatars; the default static avatar and files outside the media root are protected.
 - Kept the legacy profile and update-user templates intact; new pages use `profile_page.html` and `update_user_page.html`.
 
-### Verification
+---
+
+## Migration Complete (2026-12-05)
+
+### Cleanup Summary
+- **Removed 23 legacy templates**: `main.html`, `navbar.html`, `home.html`, `home_old.html`, `post.html`, `post_old.html`, `post_form.html`, `post_form_old.html`, `profile.html`, `profile_old.html`, `login_register.html`, `login_register_old.html`, `update_user.html`, `categories.html`, `category.html`, `activity_page.html`, `activity.html`, `feed.html`, `inbox.html`, `private_chat.html`, `delete.html`, `delete_old.html`, `_uikit.html`.
+- **Removed 22 legacy static files**: `static/css/style.css`, `static/js/script.js`, `static/js/private_chat.js`, `static/media/icons/*.svg` (16 files), `static/media/images/Wallpaper_*.jpg` (2 files), `static/media/images/logo1.svg`. (`avatar.webp` was kept pending DB check.)
+- **Removed temporary tooling & dead code**: `blogApp/management/commands/seed_demo.py`, `ui_kit_view` and `_ui-kit/` URL, `CustomUserCreationForm`, `CustomUserUpdateForm`, and GET fallbacks on `upvote-post`, `downvote-post`, `toggle-bookmark`, `delete-post`, `delete-message`, and `logout`.
+
+### Rollback
+- Git tag: `pre-cleanup` (at commit `45a972c`)
+- Backup archive: `C:\Users\Administrator\Documents\Projects\Blog2_backup_precleanup_20261205_0941.zip` (2.84 MB)
+
+### Production Readiness (Not Changed)
+- `CHANNEL_LAYERS` uses `InMemoryChannelLayer` (replace with Redis in production).
+- `DEBUG` defaults to `True` and `SECRET_KEY` falls back to `'dev-secret-key'`.
+- `MEDIA_URL` is only served by Django when `DEBUG=True`.
+
 - Auth/profile tests: 28 passed. Full suite: 94 passed, 4 skipped. `manage.py check`, `makemigrations --check --dry-run`, `collectstatic --noinput --dry-run`, and `git diff --check` passed.
 - Browser: registration and logout worked; settings and profile pages rendered at desktop and 390px mobile widths without horizontal overflow; the profile Activity tab updated through HTMX. The temporary browser account was removed.
 - Existing Tailwind CDN warning and a 404 resource warning remain visible in the browser console; no new application runtime error was observed.
@@ -797,7 +882,24 @@ This foundation milestone does not migrate the individual V0 content pages or ad
 - Connections require authentication, an active other account, and a distinct recipient. Invalid payloads return structured error frames; message bodies are limited to 2,000 characters and sending is rate-limited.
 - Added a reconnecting browser client, safe message DOM rendering, older-message paging, unread badge OOB updates, and desktop/mobile conversation navigation.
 
-### Verification
+---
+
+## Migration Complete (2026-12-05)
+
+### Cleanup Summary
+- **Removed 23 legacy templates**: `main.html`, `navbar.html`, `home.html`, `home_old.html`, `post.html`, `post_old.html`, `post_form.html`, `post_form_old.html`, `profile.html`, `profile_old.html`, `login_register.html`, `login_register_old.html`, `update_user.html`, `categories.html`, `category.html`, `activity_page.html`, `activity.html`, `feed.html`, `inbox.html`, `private_chat.html`, `delete.html`, `delete_old.html`, `_uikit.html`.
+- **Removed 22 legacy static files**: `static/css/style.css`, `static/js/script.js`, `static/js/private_chat.js`, `static/media/icons/*.svg` (16 files), `static/media/images/Wallpaper_*.jpg` (2 files), `static/media/images/logo1.svg`. (`avatar.webp` was kept pending DB check.)
+- **Removed temporary tooling & dead code**: `blogApp/management/commands/seed_demo.py`, `ui_kit_view` and `_ui-kit/` URL, `CustomUserCreationForm`, `CustomUserUpdateForm`, and GET fallbacks on `upvote-post`, `downvote-post`, `toggle-bookmark`, `delete-post`, `delete-message`, and `logout`.
+
+### Rollback
+- Git tag: `pre-cleanup` (at commit `45a972c`)
+- Backup archive: `C:\Users\Administrator\Documents\Projects\Blog2_backup_precleanup_20261205_0941.zip` (2.84 MB)
+
+### Production Readiness (Not Changed)
+- `CHANNEL_LAYERS` uses `InMemoryChannelLayer` (replace with Redis in production).
+- `DEBUG` defaults to `True` and `SECRET_KEY` falls back to `'dev-secret-key'`.
+- `MEDIA_URL` is only served by Django when `DEBUG=True`.
+
 - Messaging page, query, and consumer tests were added. The full suite passed: 109 tests, 4 skipped; Django checks and JavaScript syntax checks passed.
 - Browser verification covered unread filtering, people search, one-time WebSocket send and persistence after reload, and mobile list/thread navigation. No application page errors were observed; the existing Tailwind CDN production warning remains.
 - Recorded `messages-real-chat.webm` in the session artifacts folder. It demonstrates opening a conversation, sending a persisted message, and switching between the list and thread at mobile width.
