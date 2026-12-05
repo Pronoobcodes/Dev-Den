@@ -28,4 +28,5 @@ urlpatterns = [
     path('activity-page/', views.activity_page_view, name='activity-page'),
     path('toggle-bookmark/<int:pk>/', views.toggle_bookmark_view, name='toggle-bookmark'),
     path('search/suggest/', views.search_suggest_view, name='search-suggest'),
+    path('healthz/', views.healthz_view, name='healthz'),
 ]
