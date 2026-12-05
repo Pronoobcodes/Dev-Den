@@ -44,3 +44,6 @@ A full-stack blog platform with user authentication, Markdown posts, voting & bo
 - HTMX partial responses use `render_htmx()` from `blogApp/htmx_utils.py`.
 - Auth forms (`login`, `register`, `logout`) use `hx-boost="false"`; `logout` is POST-only with `{% csrf_token %}`.
 - Tailwind utility classes are written out in full (e.g. via `category_classes` filter).
+
+## Deploying
+See [docs/DEPLOY_RENDER.md](docs/DEPLOY_RENDER.md) for Render build/start commands, health check, and environment variables.
