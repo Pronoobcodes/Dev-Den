@@ -10,8 +10,10 @@ from django.forms import ModelForm
 from .models import Message, Post, User
 
 
-MAX_POST_IMAGE_SIZE = 8 * 1024 * 1024
-MAX_AVATAR_SIZE = 5 * 1024 * 1024
+from .validators import MAX_IMAGE_BYTES, MAX_IMAGE_MB
+
+MAX_POST_IMAGE_SIZE = MAX_IMAGE_BYTES
+MAX_AVATAR_SIZE = MAX_IMAGE_BYTES
 USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9_]{3,40}$")
 
 
@@ -138,7 +140,7 @@ class EmailSettingsForm(forms.ModelForm):
 class PostImageField(forms.ImageField):
     def clean(self, data, initial=None):
         if isinstance(data, UploadedFile) and data.size > MAX_POST_IMAGE_SIZE:
-            raise ValidationError("Choose an image smaller than 8 MB.")
+            raise ValidationError(f"Choose an image smaller than {MAX_IMAGE_MB} MB.")
         return super().clean(data, initial)
 
 

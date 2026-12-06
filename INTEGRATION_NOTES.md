@@ -687,6 +687,15 @@ The virtual environment is not activated or does not have the required packages 
 - `DEBUG` defaults to `True` and `SECRET_KEY` falls back to `'dev-secret-key'`.
 - `MEDIA_URL` is only served by Django when `DEBUG=True`.
 
+---
+
+## UI Fixes (2026-12-06)
+- **Profile header** (`profile_page.html`): Replaced absolute avatar positioning and square `.gradient-border` wrapper with a flex/stack layout (`-mt-12 md:-mt-16`) and circular `ring-4` directly on the `<img>` so the avatar never overlaps the display name.
+- **Markdown toolbar** (`pages/post_form.html`): Removed `sticky top-20 z-10` from the editor toolbar so it stays in normal flow above the textarea.
+- **Save draft button** (`pages/post_form.html`): Removed the misleading "Save draft" button; local autosave status remains.
+- **Image size limit** (`validators.py`, `forms.py`, `blog_extras.py`, `pages/post_form.html`): Consolidated on `MAX_IMAGE_MB = 5` in `blogApp/validators.py` and `{% max_image_mb %}` in templates.
+
+
 - `manage.py check`: passed.
 - `makemigrations --check --dry-run`: no changes detected.
 - `showmigrations blogApp`: all migrations through `0011_set_category_defaults` applied.
@@ -746,6 +755,15 @@ This foundation milestone does not migrate the individual V0 content pages or ad
 - `DEBUG` defaults to `True` and `SECRET_KEY` falls back to `'dev-secret-key'`.
 - `MEDIA_URL` is only served by Django when `DEBUG=True`.
 
+---
+
+## UI Fixes (2026-12-06)
+- **Profile header** (`profile_page.html`): Replaced absolute avatar positioning and square `.gradient-border` wrapper with a flex/stack layout (`-mt-12 md:-mt-16`) and circular `ring-4` directly on the `<img>` so the avatar never overlaps the display name.
+- **Markdown toolbar** (`pages/post_form.html`): Removed `sticky top-20 z-10` from the editor toolbar so it stays in normal flow above the textarea.
+- **Save draft button** (`pages/post_form.html`): Removed the misleading "Save draft" button; local autosave status remains.
+- **Image size limit** (`validators.py`, `forms.py`, `blog_extras.py`, `pages/post_form.html`): Consolidated on `MAX_IMAGE_MB = 5` in `blogApp/validators.py` and `{% max_image_mb %}` in templates.
+
+
 - Backup: `C:\Users\Administrator\Documents\Projects\Blog2_backup_full_20261202_1012.zip` (2.58 MB) contains a consistent database copy plus `media`, `static`, `blogApp/templates`, `frontend_src`, and `docs`.
 - `manage.py check`, `makemigrations --check --dry-run`, migration tests, full test suite (42 tests, 4 skipped), and collectstatic dry-run passed.
 - Desktop and mobile browser rendering was checked for Home, Categories, and Activity. The search palette now returns 5 real post matches and supports arrow/Enter navigation.
@@ -785,6 +803,15 @@ This foundation milestone does not migrate the individual V0 content pages or ad
 - `CHANNEL_LAYERS` uses `InMemoryChannelLayer` (replace with Redis in production).
 - `DEBUG` defaults to `True` and `SECRET_KEY` falls back to `'dev-secret-key'`.
 - `MEDIA_URL` is only served by Django when `DEBUG=True`.
+
+---
+
+## UI Fixes (2026-12-06)
+- **Profile header** (`profile_page.html`): Replaced absolute avatar positioning and square `.gradient-border` wrapper with a flex/stack layout (`-mt-12 md:-mt-16`) and circular `ring-4` directly on the `<img>` so the avatar never overlaps the display name.
+- **Markdown toolbar** (`pages/post_form.html`): Removed `sticky top-20 z-10` from the editor toolbar so it stays in normal flow above the textarea.
+- **Save draft button** (`pages/post_form.html`): Removed the misleading "Save draft" button; local autosave status remains.
+- **Image size limit** (`validators.py`, `forms.py`, `blog_extras.py`, `pages/post_form.html`): Consolidated on `MAX_IMAGE_MB = 5` in `blogApp/validators.py` and `{% max_image_mb %}` in templates.
+
 
 - Added navbar route tests covering Home, Categories, Activity, Inbox, private messages, and unmapped routes; added coverage for all ten category color-variable values.
 - Targeted tests: 13 passed. Full suite: 45 passed, 4 skipped. `manage.py check` and `git diff --check` passed.
@@ -830,6 +857,15 @@ This foundation milestone does not migrate the individual V0 content pages or ad
 - `DEBUG` defaults to `True` and `SECRET_KEY` falls back to `'dev-secret-key'`.
 - `MEDIA_URL` is only served by Django when `DEBUG=True`.
 
+---
+
+## UI Fixes (2026-12-06)
+- **Profile header** (`profile_page.html`): Replaced absolute avatar positioning and square `.gradient-border` wrapper with a flex/stack layout (`-mt-12 md:-mt-16`) and circular `ring-4` directly on the `<img>` so the avatar never overlaps the display name.
+- **Markdown toolbar** (`pages/post_form.html`): Removed `sticky top-20 z-10` from the editor toolbar so it stays in normal flow above the textarea.
+- **Save draft button** (`pages/post_form.html`): Removed the misleading "Save draft" button; local autosave status remains.
+- **Image size limit** (`validators.py`, `forms.py`, `blog_extras.py`, `pages/post_form.html`): Consolidated on `MAX_IMAGE_MB = 5` in `blogApp/validators.py` and `{% max_image_mb %}` in templates.
+
+
 - Added focused form, upload, create/update, preview-security, detail/comment, and code-copy tests.
 - Targeted runs: Post Form 8 passed; Post Detail 6 passed; Markdown 7 passed. Full suite: 66 passed, 4 skipped. `manage.py check` and `git diff --check` passed.
 - Browser checked editor and detail at desktop and mobile widths. The editor preview updated through HTMX, unsafe HTML displayed as text, the mobile Write/Preview tabs worked, and boosted navigation reinitialized editor/detail Alpine state and the detail share action.
@@ -867,6 +903,15 @@ This foundation milestone does not migrate the individual V0 content pages or ad
 - `DEBUG` defaults to `True` and `SECRET_KEY` falls back to `'dev-secret-key'`.
 - `MEDIA_URL` is only served by Django when `DEBUG=True`.
 
+---
+
+## UI Fixes (2026-12-06)
+- **Profile header** (`profile_page.html`): Replaced absolute avatar positioning and square `.gradient-border` wrapper with a flex/stack layout (`-mt-12 md:-mt-16`) and circular `ring-4` directly on the `<img>` so the avatar never overlaps the display name.
+- **Markdown toolbar** (`pages/post_form.html`): Removed `sticky top-20 z-10` from the editor toolbar so it stays in normal flow above the textarea.
+- **Save draft button** (`pages/post_form.html`): Removed the misleading "Save draft" button; local autosave status remains.
+- **Image size limit** (`validators.py`, `forms.py`, `blog_extras.py`, `pages/post_form.html`): Consolidated on `MAX_IMAGE_MB = 5` in `blogApp/validators.py` and `{% max_image_mb %}` in templates.
+
+
 - Auth/profile tests: 28 passed. Full suite: 94 passed, 4 skipped. `manage.py check`, `makemigrations --check --dry-run`, `collectstatic --noinput --dry-run`, and `git diff --check` passed.
 - Browser: registration and logout worked; settings and profile pages rendered at desktop and 390px mobile widths without horizontal overflow; the profile Activity tab updated through HTMX. The temporary browser account was removed.
 - Existing Tailwind CDN warning and a 404 resource warning remain visible in the browser console; no new application runtime error was observed.
@@ -899,6 +944,15 @@ This foundation milestone does not migrate the individual V0 content pages or ad
 - `CHANNEL_LAYERS` uses `InMemoryChannelLayer` (replace with Redis in production).
 - `DEBUG` defaults to `True` and `SECRET_KEY` falls back to `'dev-secret-key'`.
 - `MEDIA_URL` is only served by Django when `DEBUG=True`.
+
+---
+
+## UI Fixes (2026-12-06)
+- **Profile header** (`profile_page.html`): Replaced absolute avatar positioning and square `.gradient-border` wrapper with a flex/stack layout (`-mt-12 md:-mt-16`) and circular `ring-4` directly on the `<img>` so the avatar never overlaps the display name.
+- **Markdown toolbar** (`pages/post_form.html`): Removed `sticky top-20 z-10` from the editor toolbar so it stays in normal flow above the textarea.
+- **Save draft button** (`pages/post_form.html`): Removed the misleading "Save draft" button; local autosave status remains.
+- **Image size limit** (`validators.py`, `forms.py`, `blog_extras.py`, `pages/post_form.html`): Consolidated on `MAX_IMAGE_MB = 5` in `blogApp/validators.py` and `{% max_image_mb %}` in templates.
+
 
 - Messaging page, query, and consumer tests were added. The full suite passed: 109 tests, 4 skipped; Django checks and JavaScript syntax checks passed.
 - Browser verification covered unread filtering, people search, one-time WebSocket send and persistence after reload, and mobile list/thread navigation. No application page errors were observed; the existing Tailwind CDN production warning remains.

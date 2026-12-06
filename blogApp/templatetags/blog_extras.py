@@ -1,10 +1,16 @@
 from django import template
+from blogApp.validators import MAX_IMAGE_MB
 from django.utils import timezone
 from datetime import timedelta
 from urllib.parse import urlencode, parse_qs, urlunparse, urlparse
 import re
 
 register = template.Library()
+
+
+@register.simple_tag
+def max_image_mb():
+    return MAX_IMAGE_MB
 
 
 @register.filter
